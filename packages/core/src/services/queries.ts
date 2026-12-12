@@ -15,7 +15,7 @@ import {
 import { InvalidInputError } from "../errors";
 
 export async function getOrgGitHubToken(
-  orgId: string
+  orgId: string,
 ): Promise<string | undefined> {
   try {
     return await withOrgContext(orgId, async (tx) => {
@@ -23,9 +23,7 @@ export async function getOrgGitHubToken(
         .select({ accessToken: account.accessToken })
         .from(account)
         .innerJoin(members, eq(members.userId, account.userId))
-        .where(
-          and(eq(members.orgId, orgId), eq(account.providerId, "github"))
-        )
+        .where(and(eq(members.orgId, orgId), eq(account.providerId, "github")))
         .limit(1);
 
       return row?.accessToken ?? undefined;
@@ -43,12 +41,12 @@ export async function getServiceByName(orgId: string, serviceName: string) {
       .select()
       .from(opsServices)
       .where(
-        and(
-          eq(opsServices.orgId, orgId),
-          ilike(opsServices.name, `%${name}%`)
-        )
+        and(eq(opsServices.orgId, orgId), ilike(opsServices.name, `%${name}%`)),
       )
-      .orderBy(desc(sql`lower(${opsServices.name}) = lower(${name})`), opsServices.name)
+      .orderBy(
+        desc(sql`lower(${opsServices.name}) = lower(${name})`),
+        opsServices.name,
+      )
       .limit(5);
   });
 }
@@ -56,7 +54,7 @@ export async function getServiceByName(orgId: string, serviceName: string) {
 export async function getRecentDeploys(
   orgId: string,
   serviceName?: string,
-  limit = 10
+  limit = 10,
 ) {
   return withOrgContext(orgId, async (tx) => {
     if (serviceName?.trim()) {
@@ -66,8 +64,8 @@ export async function getRecentDeploys(
         .where(
           and(
             eq(opsDeploys.orgId, orgId),
-            ilike(opsDeploys.service, `%${serviceName.trim()}%`)
-          )
+            ilike(opsDeploys.service, `%${serviceName.trim()}%`),
+          ),
         )
         .orderBy(desc(opsDeploys.deployedAt))
         .limit(limit);
@@ -94,7 +92,10 @@ export async function getOpsServiceById(orgId: string, serviceId: string) {
 }
 
 /** Deletes a service; its incidents stay, without the link. False if it didn't exist. */
-export async function deleteOpsService(orgId: string, serviceId: string): Promise<boolean> {
+export async function deleteOpsService(
+  orgId: string,
+  serviceId: string,
+): Promise<boolean> {
   return withOrgContext(orgId, async (tx) => {
     const deleted = await tx
       .delete(opsServices)
@@ -129,11 +130,18 @@ export async function listMonitoredServices(orgId: string) {
         )`.mapWith(incidents.resolvedAt),
       })
       .from(opsServices)
-      .where(and(eq(opsServices.orgId, orgId), eq(opsServices.monitoringEnabled, true)));
+      .where(
+        and(
+          eq(opsServices.orgId, orgId),
+          eq(opsServices.monitoringEnabled, true),
+        ),
+      );
   });
 }
 
-export type MonitoredService = Awaited<ReturnType<typeof listMonitoredServices>>[number];
+export type MonitoredService = Awaited<
+  ReturnType<typeof listMonitoredServices>
+>[number];
 
 /** Every org's ID. `orgs` has no row-level security, so this needs no org context. */
 export async function listOrgIds(): Promise<string[]> {
@@ -170,19 +178,21 @@ export async function upsertOpsService(params: {
         .where(
           and(
             eq(orgIntegrations.id, params.integrationId),
-            eq(orgIntegrations.orgId, params.orgId)
-          )
+            eq(orgIntegrations.orgId, params.orgId),
+          ),
         )
         .limit(1);
 
       if (!owned) {
         throw new InvalidInputError(
-          "Invalid integrationId: integration not found in this organization."
+          "Invalid integrationId: integration not found in this organization.",
         );
       }
       const wanted = providerOfPlatform(params.platformConfig.platform);
       if (owned.provider !== wanted) {
-        throw new InvalidInputError(`This service needs a ${wanted} connection, not a ${owned.provider} one.`);
+        throw new InvalidInputError(
+          `This service needs a ${wanted} connection, not a ${owned.provider} one.`,
+        );
       }
     } else if (params.monitoringEnabled) {
       // Monitoring needs a connection to read logs; with none picked, the org's default is used.
@@ -193,14 +203,14 @@ export async function upsertOpsService(params: {
         .where(
           and(
             eq(orgIntegrations.orgId, params.orgId),
-            eq(orgIntegrations.provider, provider)
-          )
+            eq(orgIntegrations.provider, provider),
+          ),
         )
         .limit(1);
 
       if (!anyConnection) {
         throw new InvalidInputError(
-          `Add a ${PROVIDER_LABELS[provider]} connection in Settings before turning on log monitoring.`
+          `Add a ${PROVIDER_LABELS[provider]} connection in Settings before turning on log monitoring.`,
         );
       }
     }
