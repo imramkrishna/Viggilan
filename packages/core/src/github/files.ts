@@ -1,4 +1,5 @@
-import { createOctokit, parseGitHubRepo } from "./client";
+import { InvalidInputError } from "../errors";
+import { createOctokit, parseGitHubRepo, type GitHubRepo } from "./client";
 
 export async function fetchGitHubFileContent(params: {
   repoUrl: string;
@@ -28,46 +29,55 @@ export async function fetchGitHubFileContent(params: {
   }
 }
 
+/** The repo's owner and name, or an error when the URL isn't a GitHub repo. */
+function requireGitHubRepo(repoUrl: string): GitHubRepo {
+  const repo = parseGitHubRepo(repoUrl);
+  if (!repo) throw new InvalidInputError(`"${repoUrl}" is not a GitHub repo URL.`);
+  return repo;
+}
+
 export async function fetchRepoFileTree(params: {
   repoUrl: string;
   branch?: string;
   githubToken: string;
 }) {
-  const branch = params.branch ?? "main";
+  const { owner, repo } = requireGitHubRepo(params.repoUrl);
   const octokit = createOctokit(params.githubToken);
-  const parsed = parseGitHubRepo(params.repoUrl);
-  try {
-    const { data } = await octokit.rest.git.getTree({
-      owner: parsed!.owner,
-      repo: params.repoUrl,
-      tree_sha: branch,
-      recursive: "true",
-    });
-    return { tree: data.tree, truncated: data.truncated };
-  } catch (error) {
-    return null;
-  }
+  const { data } = await octokit.rest.git.getTree({
+    owner,
+    repo,
+    tree_sha: params.branch ?? "main",
+    recursive: "true",
+  });
+  return { tree: data.tree, truncated: data.truncated };
 }
+
+/**
+ * Every .md file under folderPath, with paths from the repo root.
+ * Throws when GitHub can't be read or the list is cut short, so a failed
+ * fetch is never mistaken for an empty folder.
+ */
 export async function getMarkdownFileInFolder(params: {
   repoUrl: string;
   branch?: string;
   githubToken: string;
   folderPath: string;
 }) {
-  const branch = params.branch ?? "main";
+  const { owner, repo } = requireGitHubRepo(params.repoUrl);
+  const branch = params.branch || "main";
+  const folder = params.folderPath.replace(/^\/+|\/+$/g, ""); // "/docs/" → "docs"
   const octokit = createOctokit(params.githubToken);
-  const parsed = parseGitHubRepo(params.repoUrl);
-  try {
-    const { data } = await octokit.rest.git.getTree({
-      owner: parsed!.owner,
-      repo: params.repoUrl,
-      tree_sha: `${branch}:${params.folderPath}`,
-      recursive: "true",
-    });
-    return data.tree.filter(
-      (item) => item.type == "blob" && item.path.endsWith(".md"),
-    );
-  } catch (error) {
-    return null;
+  const { data } = await octokit.rest.git.getTree({
+    owner,
+    repo,
+    tree_sha: folder ? `${branch}:${folder}` : branch,
+    recursive: "true",
+  });
+  if (data.truncated) {
+    throw new Error(`GitHub returned only part of ${owner}/${repo}/${folder}: too many files.`);
   }
+  // GitHub gives paths relative to the folder; store them from the repo root.
+  return data.tree
+    .filter((item) => item.type === "blob" && item.path.endsWith(".md"))
+    .map((item) => ({ ...item, path: folder ? `${folder}/${item.path}` : item.path }));
 }
