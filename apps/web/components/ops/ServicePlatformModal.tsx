@@ -407,6 +407,12 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
               />
             </Field>
           </div>
+
+          <p className="text-[12.5px] leading-relaxed text-subtle">
+            Keep runbooks in a <span className="font-mono text-fg-strong">docs/</span> folder in this
+            repo. Vigil indexes the .md files there and at the repo root (like README.md) for the
+            agent, and keeps them in sync with the branch.
+          </p>
         </section>
 
         {/* Logs */}

@@ -61,15 +61,18 @@ export async function saveDocument(params: {
   });
 }
 
+/** One embedded chunk, ready to save. */
+export type ChunkToSave = {
+  content: string;
+  chunkIndex: number;
+  metadata: ChunkMetadata;
+  embedding: number[];
+};
+
 export async function saveDocumentChunks(params: {
   orgId: string;
   documentId: string;
-  chunks: Array<{
-    content: string;
-    chunkIndex: number;
-    metadata: ChunkMetadata;
-    embedding: number[];
-  }>;
+  chunks: ChunkToSave[];
 }): Promise<void> {
   if (params.chunks.length === 0) return;
 
@@ -106,6 +109,82 @@ export async function markDocumentIndexed(
   });
 }
 
+/** The docs a service's repo sync has added, one per file path. */
+export async function listRepoDocuments(orgId: string, serviceId: string) {
+  return withOrgContext(orgId, async (tx) => {
+    return tx
+      .select({
+        id: documents.id,
+        sourcePath: documents.sourcePath,
+        sourceSha: documents.sourceSha,
+      })
+      .from(documents)
+      .where(and(eq(documents.orgId, orgId), eq(documents.serviceId, serviceId)));
+  });
+}
+
+/** A pending document for a file in a service's repo. It has no uploader and no copy in storage. */
+export async function createRepoDocument(params: {
+  orgId: string;
+  serviceId: string;
+  sourcePath: string;
+  sourceUrl: string;
+  size: number;
+}): Promise<string> {
+  return withOrgContext(params.orgId, async (tx) => {
+    const [row] = await tx
+      .insert(documents)
+      .values({
+        orgId: params.orgId,
+        serviceId: params.serviceId,
+        name: params.sourcePath.slice(-255), // a long path keeps its file name
+        mimeType: "text/markdown",
+        size: params.size,
+        sourcePath: params.sourcePath,
+        sourceUrl: params.sourceUrl,
+        status: "pending",
+      })
+      .returning({ id: documents.id });
+    return row!.id;
+  });
+}
+
+/**
+ * Swaps a document's chunks for a new version's in one transaction, so search never sees it
+ * half-replaced, and records the git blob SHA the new version came from.
+ */
+export async function replaceDocumentChunks(params: {
+  orgId: string;
+  documentId: string;
+  sourceSha: string;
+  chunks: ChunkToSave[];
+}): Promise<void> {
+  const { orgId, documentId } = params;
+  await withOrgContext(orgId, async (tx) => {
+    await tx
+      .delete(documentChunks)
+      .where(and(eq(documentChunks.documentId, documentId), eq(documentChunks.orgId, orgId)));
+
+    if (params.chunks.length > 0) {
+      await tx
+        .insert(documentChunks)
+        .values(params.chunks.map((chunk) => ({ ...chunk, documentId, orgId })));
+    }
+
+    await tx
+      .update(documents)
+      .set({
+        status: "indexed",
+        sourceSha: params.sourceSha,
+        chunkCount: params.chunks.length,
+        processedAt: new Date(),
+        updatedAt: new Date(),
+        errorMessage: null,
+      })
+      .where(and(eq(documents.id, documentId), eq(documents.orgId, orgId)));
+  });
+}
+
 export async function markDocumentFailed(
   orgId: string,
   documentId: string,
@@ -134,6 +213,7 @@ export async function listDocuments(orgId: string) {
         mimeType: documents.mimeType,
         size: documents.size,
         storageKey: documents.storageKey,
+        sourceUrl: documents.sourceUrl,
         contentHash: documents.contentHash,
         status: documents.status,
         errorMessage: documents.errorMessage,
@@ -154,7 +234,7 @@ export async function listDocuments(orgId: string) {
 export async function deleteDocument(
   orgId: string,
   documentId: string
-): Promise<{ id: string; storageKey: string } | null> {
+): Promise<{ id: string; storageKey: string | null } | null> {
   return withOrgContext(orgId, async (tx) => {
     const ownedDocument = await tx
       .select({

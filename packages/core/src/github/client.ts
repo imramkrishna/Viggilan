@@ -1,7 +1,6 @@
 import { Octokit } from "@octokit/rest";
 import { InvalidInputError } from "../errors";
 import { getServiceByName } from "../services";
-import { getOrgGitHubToken } from "../services";
 export type GitHubRepo = { owner: string; repo: string };
 
 /** A GitHub client using the org's token, or the server's GITHUB_TOKEN when there is none. */

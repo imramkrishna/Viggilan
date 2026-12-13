@@ -2,9 +2,11 @@ import { Queue } from "bullmq";
 import { listMonitoredServices, listOrgIds } from "@vigil/core";
 import { redisConnection } from "../config/redis";
 import {
+  DOCS_SYNC_QUEUE,
   INJESTION_QUEUE,
   INVESTIGATE_QUEUE,
   MONITOR_QUEUE,
+  type DocsSyncJobData,
   type IngestionJobData,
   type InvestigateJobData,
   type MonitorJobData,
@@ -35,6 +37,37 @@ export const investigateQueue = new Queue<InvestigateJobData>(INVESTIGATE_QUEUE,
     removeOnFail: 500,
   },
 });
+
+export const docsSyncQueue = new Queue<DocsSyncJobData>(DOCS_SYNC_QUEUE, {
+  connection: redisConnection,
+  defaultJobOptions: {
+    attempts: 2,
+    backoff: { type: "exponential", delay: 30_000 },
+    removeOnComplete: 100,
+    removeOnFail: 500,
+  },
+});
+
+/**
+ * Queues a sync of one service's repo docs. Two syncs of a service never run at once: a request
+ * made while one runs waits for it, and requests made while one waits are merged into it.
+ */
+export function queueDocsSync(orgId: string, serviceId: string) {
+  return docsSyncQueue.add(
+    "sync-service-docs",
+    { kind: "service", orgId, serviceId },
+    { deduplication: { id: `docs:${serviceId}`, keepLastIfActive: true } }
+  );
+}
+
+/** Syncs every service's docs every 15 minutes. Safe to call again: it updates, never duplicates. */
+export function startDocsSyncSchedule() {
+  return docsSyncQueue.upsertJobScheduler(
+    "docs-sync",
+    { every: 15 * 60_000 },
+    { name: "sync-all-docs", data: { kind: "all" } }
+  );
+}
 
 /** One schedule per org, stored in Redis under this ID. */
 function monitorSchedulerId(orgId: string) {

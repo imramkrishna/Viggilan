@@ -104,9 +104,10 @@ export async function listDocsController(req: Request, res: Response) {
     const { orgId } = req.auth!;
     const rows = await listDocuments(orgId);
 
+    // Uploaded files link to their copy in storage; repo docs to their page on GitHub.
     const data = rows.map((doc) => ({
       ...doc,
-      documentUrl: getPublicUrl(doc.storageKey),
+      documentUrl: doc.storageKey ? getPublicUrl(doc.storageKey) : doc.sourceUrl,
     }));
 
     res.json({ documents: data });

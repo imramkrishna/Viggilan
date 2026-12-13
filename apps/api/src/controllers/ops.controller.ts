@@ -19,7 +19,7 @@ import {
   type IntegrationProvider,
   type LogLevel,
 } from "@vigil/core";
-import { syncMonitoring } from "@vigil/worker/queue";
+import { queueDocsSync, syncMonitoring } from "@vigil/worker/queue";
 
 /** 400 for bad input, 500 for anything else. */
 function sendError(res: Response, error: unknown, fallback: string) {
@@ -71,6 +71,7 @@ export async function upsertServiceController(req: Request, res: Response) {
       monitoringEnabled: body.monitoringEnabled === true,
     });
     await syncMonitoring(orgId);
+    await queueDocsSync(orgId, service.id); // indexes the repo's docs now, or removes them if the repo was removed
     res.status(201).json({ service });
   } catch (error) {
     sendError(res, error, "Failed to save service");

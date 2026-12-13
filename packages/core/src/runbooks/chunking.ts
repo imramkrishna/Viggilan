@@ -20,6 +20,12 @@ const splitter = new RecursiveCharacterTextSplitter({
   chunkOverlap: 150,
 });
 
+/** Same sizes, but splits at markdown headings first, so a section stays in one chunk when it fits. */
+const markdownSplitter = RecursiveCharacterTextSplitter.fromLanguage("markdown", {
+  chunkSize: 1200,
+  chunkOverlap: 150,
+});
+
 /**
  * Generates a deterministic 64-character SHA-256 hex digest of document content.
  */
@@ -69,10 +75,16 @@ export async function processPdf(documentUrl: string, documentId?: string) {
   }
 }
 
+/** A markdown file's text, split into chunks that all carry `metadata`. */
+export function generateMarkdownChunks(text: string, metadata: ChunkMetadata) {
+  return generateChunks([new Document({ pageContent: text, metadata })], markdownSplitter);
+}
+
 export async function generateChunks(
-  documentText: Document[]
+  documentText: Document[],
+  textSplitter = splitter
 ): Promise<Document[]> {
-  const chunks = await splitter.splitDocuments(documentText);
+  const chunks = await textSplitter.splitDocuments(documentText);
   const totalChunks = chunks.length;
 
   return chunks.map((chunkItem, chunkIndex) => {

@@ -52,32 +52,66 @@ export async function fetchRepoFileTree(params: {
   return { tree: data.tree, truncated: data.truncated };
 }
 
+/** The repo folder Vigil reads runbooks from, besides the repo root. */
+const DOCS_FOLDER = "docs";
+
+/** README.md, readme.MD, … */
+function isMarkdownFile(item: { type: string; path: string }) {
+  return item.type === "blob" && item.path.toLowerCase().endsWith(".md");
+}
+
 /**
- * Every .md file under folderPath, with paths from the repo root.
- * Throws when GitHub can't be read or the list is cut short, so a failed
- * fetch is never mistaken for an empty folder.
+ * The repo's docs: the .md files at its root (README.md, CHANGELOG.md, …) and anywhere under
+ * docs/, with paths from the repo root. A repo without a docs/ folder has only its root files.
+ * Throws when GitHub can't be read or a list is cut short, so a failed fetch is never
+ * mistaken for a repo with no docs.
  */
-export async function getMarkdownFileInFolder(params: {
+export async function listRepoMarkdownFiles(params: {
   repoUrl: string;
   branch?: string;
-  githubToken: string;
-  folderPath: string;
+  githubToken?: string;
 }) {
   const { owner, repo } = requireGitHubRepo(params.repoUrl);
-  const branch = params.branch || "main";
-  const folder = params.folderPath.replace(/^\/+|\/+$/g, ""); // "/docs/" → "docs"
   const octokit = createOctokit(params.githubToken);
-  const { data } = await octokit.rest.git.getTree({
-    owner,
-    repo,
-    tree_sha: folder ? `${branch}:${folder}` : branch,
-    recursive: "true",
-  });
-  if (data.truncated) {
-    throw new Error(`GitHub returned only part of ${owner}/${repo}/${folder}: too many files.`);
-  }
-  // GitHub gives paths relative to the folder; store them from the repo root.
-  return data.tree
-    .filter((item) => item.type === "blob" && item.path.endsWith(".md"))
-    .map((item) => ({ ...item, path: folder ? `${folder}/${item.path}` : item.path }));
+  const readTree = async (treeSha: string, recursive: boolean) => {
+    const { data } = await octokit.rest.git.getTree({
+      owner,
+      repo,
+      tree_sha: treeSha,
+      ...(recursive ? { recursive: "true" } : {}),
+    });
+    if (data.truncated) {
+      throw new Error(`GitHub returned only part of ${owner}/${repo}'s file list: too many files.`);
+    }
+    return data.tree;
+  };
+
+  const root = await readTree(params.branch || "main", false);
+  const rootFiles = root.filter(isMarkdownFile);
+  const docsFolder = root.find((item) => item.type === "tree" && item.path === DOCS_FOLDER);
+  if (!docsFolder) return rootFiles;
+
+  // Paths inside docs/ come back relative to it; store them from the repo root.
+  const docsFiles = (await readTree(docsFolder.sha, true))
+    .filter(isMarkdownFile)
+    .map((item) => ({ ...item, path: `${DOCS_FOLDER}/${item.path}` }));
+  return [...rootFiles, ...docsFiles];
+}
+
+/** A file's text at one exact version, found by its git blob SHA (from listRepoMarkdownFiles). */
+export async function fetchGitHubBlob(params: {
+  repoUrl: string;
+  sha: string;
+  githubToken?: string;
+}): Promise<string> {
+  const { owner, repo } = requireGitHubRepo(params.repoUrl);
+  const octokit = createOctokit(params.githubToken);
+  const { data } = await octokit.rest.git.getBlob({ owner, repo, file_sha: params.sha });
+  return Buffer.from(data.content, "base64").toString("utf-8");
+}
+
+/** The file's page on github.com, e.g. https://github.com/acme/checkout/blob/main/docs/rollback.md */
+export function githubFileUrl(repoUrl: string, branch: string, path: string): string {
+  const { owner, repo } = requireGitHubRepo(repoUrl);
+  return `https://github.com/${owner}/${repo}/blob/${encodeURI(`${branch}/${path}`)}`;
 }

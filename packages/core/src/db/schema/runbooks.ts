@@ -12,6 +12,7 @@ import {
   vector,
 } from "drizzle-orm/pg-core";
 import { user } from "./auth";
+import { opsServices } from "./services";
 import { orgs } from "./tenancy";
 
 /** Postgres full-text search column (not built into drizzle). */
@@ -48,14 +49,21 @@ export const documents = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     orgId: uuid("org_id").references(() => orgs.id, { onDelete: "cascade" }),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "cascade" }),
+    /** Who uploaded it. Null for docs synced from a service's repo. */
+    userId: uuid("user_id").references(() => user.id, { onDelete: "cascade" }),
     name: varchar("name", { length: 255 }).notNull(),
     mimeType: varchar("mime_type", { length: 100 }).notNull(),
     size: integer("size").notNull(),
-    storageKey: text("storage_key").notNull(),
+    /** The uploaded file's copy in object storage. Null for repo docs: GitHub has the file. */
+    storageKey: text("storage_key"),
     contentHash: varchar("content_hash", { length: 64 }),
+    /** Repo docs only: the service whose repo the file is in, the file's path there, */
+    serviceId: uuid("service_id").references(() => opsServices.id, { onDelete: "cascade" }),
+    sourcePath: text("source_path"),
+    /** its git blob SHA when it was last indexed (changes whenever its content does), */
+    sourceSha: varchar("source_sha", { length: 40 }),
+    /** and its page on github.com. */
+    sourceUrl: text("source_url"),
     status: text("status", { enum: DOCUMENT_STATUSES })
       .default("pending")
       .notNull(),
@@ -77,6 +85,7 @@ export const documents = pgTable(
       table.orgId,
       table.contentHash
     ),
+    uniqueIndex("documents_service_path_uq").on(table.serviceId, table.sourcePath),
   ]
 );
 
