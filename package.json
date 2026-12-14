@@ -1,9 +1,14 @@
 {
   "name": "vigil",
   "version": "1.0.0",
+  "type": "module",
   "scripts": {
     "dev": "pnpm --parallel -r run dev",
+    "test": "vitest run",
     "db:generate": "pnpm --filter @vigil/core db:generate",
     "db:migrate": "pnpm --filter @vigil/core db:migrate"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
   }
 }
