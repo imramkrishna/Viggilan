@@ -20,12 +20,7 @@ import {
   type LogLevel,
 } from "@vigil/core";
 import { queueDocsSync, syncMonitoring } from "@vigil/worker/queue";
-
-/** 400 for bad input, 500 for anything else. */
-function sendError(res: Response, error: unknown, fallback: string) {
-  const status = error instanceof InvalidInputError ? 400 : 500;
-  res.status(status).json({ error: error instanceof Error ? error.message : fallback });
-}
+import { sendError } from "./sendError";
 
 // GET /api/ops/services — List all registered services for the active org
 export async function listServicesController(req: Request, res: Response) {

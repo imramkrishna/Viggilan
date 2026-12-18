@@ -33,7 +33,6 @@ export async function generateAndUpdateChatTitle(params: {
   try {
     const model = getModel("fast", {
       orgId: params.orgId,
-      graph: params.mode ?? "incident",
       threadId: params.threadId,
       node: "generateChatTitle",
       temperature: 0.2,

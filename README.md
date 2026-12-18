@@ -11,7 +11,7 @@
 3. [Monorepo Structure & Package Responsibilities](#3-monorepo-structure--package-responsibilities)
 4. [Database Architecture & Multi-Tenant Security](#4-database-architecture--multi-tenant-security)
 5. [Backend API Surface (Controllers & Routes)](#5-backend-api-surface-controllers--routes)
-6. [Model Layer, Cost Ledger & Budget Governance](#6-model-layer-cost-ledger--budget-governance)
+6. [Model Layer, Usage Tracking & Plan Limits](#6-model-layer-usage-tracking--plan-limits)
 7. [Document Ingestion & Hybrid Retrieval Pipeline](#7-document-ingestion--hybrid-retrieval-pipeline)
 8. [Frontend Workspace & Copilot Interface](#8-frontend-workspace--copilot-interface)
 9. [Environment Configuration](#9-environment-configuration)
@@ -111,7 +111,7 @@ Vigil uses Neon PostgreSQL with `pgvector` and Drizzle ORM. Every tenant-owned t
 | Table | Purpose | Isolation & Key Attributes |
 | :--- | :--- | :--- |
 | **`user`, `session`, `account`, `verification`** | Better Auth identity, session tokens, and credential storage. | Managed by Better Auth Drizzle adapter; automatic workspace provisioning hook on user creation. |
-| **`orgs`** | Tenant workspaces created automatically on signup. | Primary tenant anchor (`id`, `name`). |
+| **`orgs`** | Tenant workspaces created automatically on signup, each on a plan (`free`, `pro` or `team`). | Primary tenant anchor (`id`, `name`, `plan`). No RLS. No endpoint writes `plan`. |
 | **`members`** | Maps users to organizations with RBAC roles (`viewer`, `responder`, `lead`, `admin`). | Forced RLS (`org_isolation` and `members_self_select`). |
 | **`documents`** | Metadata for uploaded PDF runbooks (`name`, `mimeType`, `size`, `storageKey`, `contentHash`, `status`). | Forced RLS; SHA-256 `contentHash` prevents duplicate uploads per org. |
 | **`document_chunks`** | Parsed text chunks with `vector(1536)` embeddings and HNSW cosine index. | Forced RLS; cascades on parent document deletion. |
@@ -121,7 +121,8 @@ Vigil uses Neon PostgreSQL with `pgvector` and Drizzle ORM. Every tenant-owned t
 | **`incidents`** | Active and resolved copilot incident investigations (`threadId`, `title`, `severity`, `status`, `openedBy`). | Forced RLS; links directly to LangGraph checkpoint `threadId`. |
 | **`approvals`** | Pending and decided HITL remediation actions (`incidentId`, `action`, `decision`, `decidedBy`, `decidedAt`). | Forced RLS. |
 | **`action_log`** | Idempotency ledger (`idempotencyKey` primary key, `orgId`, `result`) preventing duplicate external executions on retry. | Forced RLS. |
-| **`model_usage` & `tenant_budgets`** | Append-only LLM token/cost ledger (`costUsd`, `promptTokens`, `completionTokens`) and per-org monthly USD caps (`monthlyLimitUsd`). | Forced RLS. |
+| **`investigation_runs`** | One row per run of the investigation graph (`incidentId`, `threadId`, `status`, `counted`, `startedAt`). An incident's first successful run is `counted` as one of the month's investigations; follow-ups aren't. | Forced RLS; `incident_id` is set null when the incident is deleted, so deleting it can't give an investigation back. |
+| **`llm_usage`** | Append-only ledger of every AI call (`purpose`, `model`, `inputTokens`, `outputTokens`, `costUsd` from OpenRouter's `usage.cost`). Linked to a run by `threadId`. No prompts or answers. | Forced RLS. |
 
 ---
 
@@ -131,7 +132,7 @@ The Express server in `apps/api/src/` separates route definitions (`src/routes/`
 
 | Endpoint | Controller | Role Required | Description |
 | :--- | :--- | :--- | :--- |
-| **`ALL /api/auth/*`** | Better Auth Handler | Public | Handles email/password sign-up and sign-in, GitHub OAuth social login and account linking (`/api/auth/sign-in/social`, `/api/auth/link-social`), session management, and automatic org + budget provisioning. |
+| **`ALL /api/auth/*`** | Better Auth Handler | Public | Handles email/password sign-up and sign-in, GitHub OAuth social login and account linking (`/api/auth/sign-in/social`, `/api/auth/link-social`), session management, and automatic org provisioning (new workspaces start on the `free` plan). |
 | **`GET /api/me`** | `getMeController` | `viewer+` | Returns the authenticated user's profile, active `orgId`, `orgName`, RBAC `role`, and `githubConnected` status. |
 | **`POST /api/docs/upload`** | `uploadDocController` | `responder+` | Validates PDF upload via Multer, deduplicates by SHA-256 hash, uploads to S3, saves a pending row, and enqueues BullMQ ingestion. |
 | **`GET /api/docs`** | `listDocsController` | `viewer+` | Lists all documents for the active organization with their public S3 URLs and indexing status. |
@@ -139,24 +140,26 @@ The Express server in `apps/api/src/` separates route definitions (`src/routes/`
 | **`POST /api/ask`** | `askCopilotController` | `viewer+` | Runs the LangGraph workflow in `ask` mode and returns the grounded answer, citations, confidence, and execution timeline. |
 | **`GET /api/incidents`** | `listIncidentsController` | `viewer+` | Lists all incidents for the organization ordered by most recent. |
 | **`GET /api/incidents/:id`** | `getIncidentByIdController` | `viewer+` | Returns a single incident along with all associated approval records. |
-| **`POST /api/incidents`** | `createIncidentController` | `responder+` | Creates an incident record and runs the LangGraph `incident` investigation up to the HITL approval gate. |
+| **`POST /api/incidents`** | `createIncidentController` | `responder+` | Creates an incident record and runs the LangGraph `incident` investigation up to the HITL approval gate. Returns `402` when the workspace has no investigations left this month, or the incident has used its 10 AI runs. |
 | **`POST /api/incidents/:id/postmortem`** | `generatePostmortemController` | `responder+` | Runs the LangGraph `postmortem` workflow for an incident and returns Markdown + prioritized action items. |
 | **`GET /api/approvals`** | `listApprovalsController` | `viewer+` | Lists approvals for the organization (optionally filtered by `pending`, `approved`, or `rejected`). |
 | **`POST /api/approvals/:id/decide`** | `decideApprovalController` | `lead+` | Records an `approved` or `rejected` decision and resumes the paused LangGraph thread via `Command({ resume })`. |
 | **`GET /api/ops/services`** | `listServicesController` | `viewer+` | Lists all registered operational services for the organization. |
-| **`POST /api/ops/services`** | `upsertServiceController` | `responder+` | Creates or updates a service (`name`, `tier`, `owner`, `slackChannel`, `repoUrl`, `githubBranch`, `platform`, `platformConfig`). |
+| **`POST /api/ops/services`** | `upsertServiceController` | `responder+` | Creates or updates a service (`name`, `tier`, `owner`, `slackChannel`, `repoUrl`, `githubBranch`, `platform`, `platformConfig`, `monitoringEnabled`). Returns `402` when turning on monitoring would go over the plan's monitored services. |
 | **`GET /api/ops/deploys`** | `listDeploysController` | `viewer+` | Returns recent database deploys merged with live GitHub commits and past incidents. |
-| **`GET /api/ops/budget`** | `getBudgetController` | `viewer+` | Returns current monthly LLM token spend, remaining budget, and percentage used. |
+| **`GET /api/usage`** | `getUsageController` | `viewer+` | Returns the workspace's plan, its investigations and monitored services used against their limits, and when the count resets. Never includes dollar costs. |
 
 ---
 
-## 6. Model Layer, Cost Ledger & Budget Governance
+## 6. Model Layer, Usage Tracking & Plan Limits
 
-All LLM and embedding invocations are managed in `packages/core/src/model-layer/`:
+LLM and embedding models live in `packages/core/src/llm/`; usage and plans live in `packages/core/src/usage/` (Spec 15):
 
-1. **Two-Tier Model Routing (`getModel.ts`)** — `createTierModels` provisions a **Fast tier** (`google/gemini-2.5-flash-lite` with fallback `qwen/qwen-2.5-coder-32b-instruct` via OpenRouter) for tool calling, routing, and grounding checks, and a **Strong tier** (`qwen/qwen-2.5-72b-instruct` with fallback `meta-llama/llama-3.3-70b-instruct` via OpenRouter) for answer synthesis, hypothesis ranking, and postmortem drafting.
-2. **Pre-Flight Budget Gate (`routeTask.ts`)** — Before running the graph, `assertWithinBudget(orgId)` checks the organization's current monthly spend in `model_usage` against `tenant_budgets.monthly_limit_usd` (default $250/month) and halts execution if the cap is exceeded.
-3. **Automatic Cost & Latency Ledger (`handleLLMStart` / `handleLLMEnd`)** — A LangChain callback attached directly to each model instance records start time, extracts prompt and completion token counts after every call, calculates the USD cost from the pricing table, and inserts an audit row into `model_usage`.
+1. **Two-Tier Model Routing (`getModel.ts`)** — `createTierModels` provisions a **Fast tier** (`google/gemini-2.5-flash-lite` with fallback `qwen/qwen-2.5-coder-32b-instruct` via OpenRouter) for tool calling, and a **Strong tier** (`qwen/qwen-2.5-72b-instruct` with fallback `meta-llama/llama-3.3-70b-instruct` via OpenRouter) for hypothesis ranking. Every caller passes `orgId` and what the call is for.
+2. **Cost Ledger (`usageRecorder.ts`, `getEmbeddingModel.ts`)** — A LangChain callback on each chat model reads the model, tokens and OpenRouter's `usage.cost` when a call ends, and inserts one `llm_usage` row. Embeddings do the same through a small `OpenAIEmbeddings` subclass. Vigil keeps no price table, and a failed insert is logged without breaking the investigation.
+3. **Plans & Limits (`usage/plans.ts`)** — The `PLANS` constant sets each plan's monitored services and investigations per month (Free 1/10, Pro 10/100, Team 30/500). One incident counts as one investigation, however many follow-ups it gets, up to 10 AI runs. A month is a calendar month in UTC. `runInvestigation` records every run through `startInvestigationRun`, which locks the workspace's `orgs` row so two runs can't take the last investigation. At the limit, people get `402` and the log monitor still opens incidents but skips the AI investigation.
+4. **Usage Report** — `pnpm usage:report [YYYY-MM]` prints one line per workspace: monitored services, investigations, runs per investigation, average and highest cost per investigation, indexing cost, total cost, and calls with no cost. Compare its total with OpenRouter's activity page each month.
+5. **Changing a Plan** — Until payments exist, change a workspace's plan by hand: `UPDATE orgs SET plan = 'pro' WHERE id = '…';`. Keep a monthly credit limit on the production OpenRouter key as the last line of defence.
 
 ---
 
@@ -176,7 +179,8 @@ The Next.js 16 application (`apps/web`) provides a dark, minimal operational wor
 - **Add Service Modal** — Interactive configuration modal for registering services with GitHub repository auto-detection (`repoUrl` + `githubBranch`) and Google Cloud log settings (`Cloud Run` service or `GCP VM` instance).
 - **Incident Room** — Displays active incident status steps (`Triage`, `Investigate`, `Rank causes`, `Awaiting approval`, `Resolve`), ranked root-cause hypotheses with confidence bars, evidence snippets, and live timeline notes.
 - **Approvals Inbox** — Role-gated queue for reviewing proposed tickets, Slack status updates, and follow-up actions with one-click Approve or Reject execution.
-- **Runbooks & Usage** — Displays live monthly LLM spend against the tenant budget cap, lists indexed PDF runbooks with live status indicators, and supports uploading or deleting runbooks.
+- **Runbooks** — Lists indexed PDF runbooks with live status indicators, and supports uploading or deleting runbooks.
+- **Settings → Plan & usage** — Shows the workspace's plan, a bar for investigations and one for monitored services (amber at 80%, red at 100%), and when the count resets. No dollar amounts.
 - **Postmortems** — Interactive Markdown preview and editor that drafts blameless postmortems and action items from any investigated incident.
 
 ---

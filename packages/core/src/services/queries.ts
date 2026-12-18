@@ -13,6 +13,7 @@ import {
   type PlatformConfig,
 } from "../db";
 import { InvalidInputError } from "../errors";
+import { assertCanMonitorService } from "../usage/monitoring";
 
 export async function getOrgGitHubToken(
   orgId: string,
@@ -213,6 +214,11 @@ export async function upsertOpsService(params: {
           `Add a ${PROVIDER_LABELS[provider]} connection in Settings before turning on log monitoring.`,
         );
       }
+    }
+
+    // Throws when turning monitoring on for one more service would go over the plan (Spec 15).
+    if (params.monitoringEnabled) {
+      await assertCanMonitorService(tx, params.orgId, params.name.trim());
     }
 
     const fields = {

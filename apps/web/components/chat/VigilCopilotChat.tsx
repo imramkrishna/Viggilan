@@ -24,12 +24,15 @@ import { VigilLoader } from "@/components/VigilLoader";
 import {
   createChat,
   createIncident,
+  getUsage,
   listServices,
   type EvaluationResult,
   type IncidentRow,
+  type PlanUsage,
   type ServiceRow,
 } from "@/lib/api";
 import { formatClockTime, formatIncidentId } from "@/lib/format";
+import { formatResetDate, isUsedUp } from "@/lib/usage";
 import type { ChatTurn, Citation, Severity } from "@/types/vigil";
 import { AgentTimelineTrace } from "./AgentTimelineTrace";
 import { CitationCards } from "./CitationCards";
@@ -196,7 +199,7 @@ function AssistantMessage({ turn }: { turn: ChatTurn }) {
   );
 }
 
-function StarterPrompts({ onPick }: { onPick: (prompt: StarterPrompt) => void }) {
+function StarterPrompts({ onPick, disabled }: { onPick: (prompt: StarterPrompt) => void; disabled: boolean }) {
   return (
     <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
       {STARTER_PROMPTS.map((prompt) => {
@@ -206,7 +209,8 @@ function StarterPrompts({ onPick }: { onPick: (prompt: StarterPrompt) => void })
             key={prompt.label}
             type="button"
             onClick={() => onPick(prompt)}
-            className="group flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white/[0.02] px-3.5 py-3 text-left transition-colors hover:border-line-strong hover:bg-white/[0.05]"
+            disabled={disabled}
+            className="group flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white/[0.02] px-3.5 py-3 text-left transition-colors hover:border-line-strong hover:bg-white/[0.05] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-line disabled:hover:bg-white/[0.02]"
           >
             <Icon className="mt-0.5 h-4 w-4 shrink-0 text-subtle transition-colors group-hover:text-accent" />
             <span className="min-w-0">
@@ -228,6 +232,17 @@ interface ConversationSync {
   turns: ChatTurn[];
   title?: string;
   incident: IncidentRow | null;
+}
+
+/** Shown instead of a usable composer when a new chat can't start an evaluation. */
+function OutOfInvestigationsNotice({ usage }: { usage: PlanUsage }) {
+  return (
+    <Notice tone="warning" className="mx-auto mb-3 max-w-[740px]">
+      This workspace has used all {usage.investigations.limit} investigations this month, so a new evaluation
+      can&apos;t start. The count resets on {formatResetDate(usage.resetsAt)} (UTC). Follow-up questions in an
+      existing incident&apos;s chat still work.
+    </Notice>
+  );
 }
 
 function SeverityNote({ severity }: { severity: Severity }) {
@@ -336,6 +351,7 @@ export function VigilCopilotChat({
   const [severity, setSeverity] = useState<Severity>("SEV-1");
   const [serviceId, setServiceId] = useState("");
   const [services, setServices] = useState<ServiceRow[]>([]);
+  const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [evidenceOpen, setEvidenceOpen] = useState(false);
@@ -345,12 +361,20 @@ export function VigilCopilotChat({
     endRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [turns.length, isGenerating]);
 
-  // The services the first message can be about.
+  // The services the first message can be about, and whether the plan allows a new evaluation.
+  // If usage can't be loaded, the chat works as before and the API still enforces the limit.
   useEffect(() => {
     listServices()
       .then(setServices)
       .catch(() => {});
+    getUsage()
+      .then(setUsage)
+      .catch(() => {});
   }, []);
+
+  // A chat with an incident can keep asking follow-ups; a new one needs an investigation left.
+  // Blocking it here keeps a refused question from leaving an empty chat in the sidebar.
+  const outOfInvestigations = !incident && usage !== null && isUsedUp(usage.investigations);
 
   /** Creates the conversation first, so it shows in the sidebar while the evaluation runs. */
   const startConversation = async (pending: ChatTurn[]) => {
@@ -367,6 +391,7 @@ export function VigilCopilotChat({
   };
 
   const evaluate = async (content: string, chosenSeverity: Severity) => {
+    if (outOfInvestigations) return;
     const asked = [...turns, userTurn(content)];
     setTurns(asked);
     setError(null);
@@ -403,36 +428,40 @@ export function VigilCopilotChat({
 
   // Severity and service are chosen with the first message; after that they belong to the incident.
   const composer = (
-    <PromptComposer
-      onSubmit={(content) => void evaluate(content, severity)}
-      isGenerating={isGenerating}
-      controls={
-        !incident && (
-          <>
-            <SegmentedControl
-              label="Severity"
-              size="sm"
-              options={SEVERITY_OPTIONS}
-              value={severity}
-              onChange={setSeverity}
-            />
-            {services.length > 0 && (
-              <ServicePicker services={services} value={serviceId} onChange={setServiceId} />
-            )}
-          </>
-        )
-      }
-      footnote={
-        incident ? (
-          <p>
-            Follow-up questions are added to{" "}
-            <span className="font-mono text-muted">{formatIncidentId(incident.id)}</span>.
-          </p>
-        ) : (
-          <SeverityNote severity={severity} />
-        )
-      }
-    />
+    <>
+      {outOfInvestigations && usage && <OutOfInvestigationsNotice usage={usage} />}
+      <PromptComposer
+        onSubmit={(content) => void evaluate(content, severity)}
+        isGenerating={isGenerating}
+        disabled={outOfInvestigations}
+        controls={
+          !incident && (
+            <>
+              <SegmentedControl
+                label="Severity"
+                size="sm"
+                options={SEVERITY_OPTIONS}
+                value={severity}
+                onChange={setSeverity}
+              />
+              {services.length > 0 && (
+                <ServicePicker services={services} value={serviceId} onChange={setServiceId} />
+              )}
+            </>
+          )
+        }
+        footnote={
+          incident ? (
+            <p>
+              Follow-up questions are added to{" "}
+              <span className="font-mono text-muted">{formatIncidentId(incident.id)}</span>.
+            </p>
+          ) : (
+            <SeverityNote severity={severity} />
+          )
+        }
+      />
+    </>
   );
 
   return (
@@ -479,6 +508,7 @@ export function VigilCopilotChat({
               </div>
               {composer}
               <StarterPrompts
+                disabled={outOfInvestigations}
                 onPick={(prompt) => {
                   setSeverity(prompt.severity);
                   void evaluate(prompt.query, prompt.severity);

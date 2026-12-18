@@ -97,8 +97,9 @@ export async function generateChunks(
   });
 }
 
-export async function embedChunks(chunks: Document[]) {
-  const embeddingModel = getEmbeddingModel();
+/** Embeds the chunks in batches. Each request's cost is saved to `llm_usage` for the org. */
+export async function embedChunks(orgId: string, chunks: Document[]) {
+  const embeddingModel = getEmbeddingModel(orgId, "embedDocs");
   const batchSize = 128;
   const embeddings = [];
   for (let i = 0; i < chunks.length; i += batchSize) {

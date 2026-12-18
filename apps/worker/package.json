@@ -2,7 +2,8 @@
   "name": "@vigil/worker",
   "version": "1.0.0",
   "scripts": {
-    "dev": "tsx watch src/index.ts"
+    "dev": "tsx watch src/index.ts",
+    "usage:report": "tsx src/scripts/usageReport.ts"
   },
   "exports": {
     ".": "./src/index.ts",

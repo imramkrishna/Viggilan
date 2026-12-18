@@ -6,6 +6,7 @@ import {
   CircleDashed,
   Cloud,
   Flame,
+  Gauge,
   LoaderCircle,
   Rocket,
   Terminal,
@@ -20,13 +21,15 @@ import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { connectGitHubAccount, type AuthUser } from "@/lib/api";
 import { IntegrationsSettingsPanel } from "./ops/IntegrationsSettingsPanel";
+import { PlanUsagePanel } from "./PlanUsagePanel";
 
 import type { IntegrationProvider } from "@/types/vigil";
 
-type Section = "profile" | IntegrationProvider;
+type Section = "profile" | "plan" | IntegrationProvider;
 
 const SECTIONS = [
   { value: "profile" as const, label: "Profile", icon: User },
+  { value: "plan" as const, label: "Plan & usage", icon: Gauge },
   { value: "gcp" as const, label: "Google Cloud", icon: Cloud },
   { value: "vercel" as const, label: "Vercel", icon: Triangle },
   { value: "render" as const, label: "Render", icon: Rocket },
@@ -54,9 +57,9 @@ export function SettingsView({ user }: { user: AuthUser }) {
         onChange={setSection}
         className="w-fit"
       />
-      {section === "profile" ? (
-        <ProfileSection user={user} />
-      ) : (
+      {section === "profile" && <ProfileSection user={user} />}
+      {section === "plan" && <PlanUsagePanel />}
+      {section !== "profile" && section !== "plan" && (
         <IntegrationsSettingsPanel key={section} provider={section} />
       )}
     </div>

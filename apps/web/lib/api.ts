@@ -107,6 +107,22 @@ export interface ConversationMessageRow {
   createdAt: string;
 }
 
+/** How much of one plan limit is used. `used` can be above `limit` after a downgrade. */
+export interface UsageCount {
+  used: number;
+  limit: number;
+}
+
+/** The workspace's plan and how much of it is used. Limits belong to the workspace, not to each user. */
+export interface PlanUsage {
+  plan: "free" | "pro" | "team";
+  /** When the month's investigation count goes back to 0 (00:00 UTC on the 1st). */
+  resetsAt: string;
+  /** One incident counts once, however many follow-up questions are asked about it. */
+  investigations: UsageCount;
+  monitoredServices: UsageCount;
+}
+
 /** The result shown next to a "Test connection" button. */
 export interface ConnectionTestResult {
   ok: boolean;
@@ -195,6 +211,11 @@ export async function signOut() {
   } catch {
     // Already signed out or offline; the redirect to /login still happens.
   }
+}
+
+/** The workspace's plan and usage. The API enforces the limits; this only shows them. */
+export function getUsage() {
+  return apiFetch<PlanUsage>("/api/usage");
 }
 
 // ─── Runbooks ────────────────────────────────────────────────────────

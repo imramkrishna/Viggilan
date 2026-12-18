@@ -5,3 +5,4 @@ export * from "./incidents";
 export * from "./chats";
 export * from "./integrations";
 export * from "./services";
+export * from "./usage";

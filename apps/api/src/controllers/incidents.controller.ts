@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { Request, Response } from "express";
 import {
   appendConversationMessage,
+  checkInvestigationAllowed,
   createIncident,
   generateAndUpdateChatTitle,
   getIncidentById,
@@ -14,10 +15,12 @@ import {
   SEVERITIES,
   setIncidentService,
   updateIncidentStatus,
+  type Incident,
   type IncidentStatus,
   type Severity,
 } from "@vigil/core";
 import { runInvestigation } from "@vigil/graphs";
+import { sendError } from "./sendError";
 
 // GET /api/incidents — List all incidents / failure evaluations for the active organization
 export async function listIncidentsController(req: Request, res: Response) {
@@ -80,21 +83,19 @@ export async function updateIncidentStatusController(req: Request, res: Response
 
 /**
  * The incident this evaluation belongs to. A chat's first message opens one;
- * later messages reuse it, linking the service if one was picked since.
+ * later messages reuse the chat's incident, linking the service if one was picked since.
  */
 async function findOrOpenIncident(params: {
   orgId: string;
   userId: string;
-  conversationId?: string;
+  /** The chat's incident, or null for its first message. */
+  existing: Incident | null;
   threadId: string;
   title: string;
   severity: Severity;
   serviceId: string | null;
 }) {
-  const existing = params.conversationId
-    ? await getIncidentForConversation(params.orgId, params.conversationId)
-    : null;
-
+  const { existing } = params;
   if (!existing) {
     return createIncident({
       orgId: params.orgId,
@@ -153,12 +154,17 @@ export async function createIncidentController(req: Request, res: Response) {
       return;
     }
 
+    // Refused before anything is created when the plan is used up (Spec 15). A follow-up on an
+    // incident that already counted is allowed, up to the incident's AI runs.
+    const existing = conversationId ? await getIncidentForConversation(orgId, conversationId) : null;
+    await checkInvestigationAllowed(orgId, existing?.id ?? null);
+
     // Each evaluation runs on its own LangGraph thread; a new incident keeps the first one.
     const threadId = `inc-${crypto.randomUUID()}`;
     const incident = await findOrOpenIncident({
       orgId,
       userId,
-      conversationId,
+      existing,
       threadId,
       title: title.trim(),
       severity,
@@ -226,10 +232,6 @@ export async function createIncidentController(req: Request, res: Response) {
       timeline: state.timeline,
     });
   } catch (error) {
-    const message =
-      error instanceof Error
-        ? error.message
-        : "Failed to run failure evaluation";
-    res.status(500).json({ error: message });
+    sendError(res, error, "Failed to run failure evaluation"); // 402 when the plan is used up
   }
 }

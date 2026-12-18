@@ -18,7 +18,6 @@ export async function agent(state: VigilStateType): Promise<VigilUpdateType> {
   const { tools } = createVigilTools(state.orgId);
   const { primary, fallback } = createTierModels("fast", {
     orgId: state.orgId,
-    graph: "incident",
     threadId: state.threadId,
     node: "agent",
   });

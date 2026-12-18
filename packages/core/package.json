@@ -12,7 +12,8 @@
     "./github": "./src/github/index.ts",
     "./logs": "./src/logs/index.ts",
     "./incidents": "./src/incidents/index.ts",
-    "./chats": "./src/chats/index.ts"
+    "./chats": "./src/chats/index.ts",
+    "./usage": "./src/usage/index.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

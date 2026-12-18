@@ -26,9 +26,17 @@ interface PromptComposerProps {
   controls?: ReactNode;
   /** A line under the box, e.g. what the selected severity means. */
   footnote?: ReactNode;
+  /** Blocks typing and sending, e.g. when the workspace has no investigations left. */
+  disabled?: boolean;
 }
 
-export function PromptComposer({ onSubmit, isGenerating, controls, footnote }: PromptComposerProps) {
+export function PromptComposer({
+  onSubmit,
+  isGenerating,
+  controls,
+  footnote,
+  disabled = false,
+}: PromptComposerProps) {
   const [input, setInput] = useState("");
   const [attachments, setAttachments] = useState<Attachment[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -42,7 +50,7 @@ export function PromptComposer({ onSubmit, isGenerating, controls, footnote }: P
     textarea.style.height = `${Math.min(textarea.scrollHeight, 200)}px`;
   }, [input]);
 
-  const canSend = input.trim().length > 0 && !isGenerating;
+  const canSend = input.trim().length > 0 && !isGenerating && !disabled;
 
   const send = () => {
     if (!canSend) return;
@@ -123,9 +131,10 @@ export function PromptComposer({ onSubmit, isGenerating, controls, footnote }: P
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
+          disabled={disabled}
           placeholder="Describe the failure, paste an error, or name a service…"
           aria-label="Describe the deployment failure"
-          className="dash-scroll block max-h-[200px] min-h-[52px] w-full resize-none bg-transparent px-5 pt-4 pb-1 text-[15px] leading-[1.6] text-fg-strong outline-none placeholder:text-subtle"
+          className="dash-scroll block max-h-[200px] min-h-[52px] w-full resize-none bg-transparent px-5 pt-4 pb-1 text-[15px] leading-[1.6] text-fg-strong outline-none placeholder:text-subtle disabled:cursor-not-allowed"
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1 pb-3">

@@ -6,7 +6,8 @@
     "dev": "pnpm --parallel -r run dev",
     "test": "vitest run",
     "db:generate": "pnpm --filter @vigil/core db:generate",
-    "db:migrate": "pnpm --filter @vigil/core db:migrate"
+    "db:migrate": "pnpm --filter @vigil/core db:migrate",
+    "usage:report": "pnpm --filter @vigil/worker usage:report"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

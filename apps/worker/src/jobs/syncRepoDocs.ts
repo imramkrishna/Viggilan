@@ -109,7 +109,7 @@ async function indexFile(source: DocsSource, file: RepoFile, documentId?: string
       sourceUrl,
       mimeType: "text/markdown",
     });
-    const embeddings = await embedChunks(chunks);
+    const embeddings = await embedChunks(source.orgId, chunks);
     await replaceDocumentChunks({
       orgId: source.orgId,
       documentId,

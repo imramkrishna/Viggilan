@@ -20,7 +20,7 @@ export async function semanticSearch(
 ): Promise<SearchResult[]> {
   if (limit <= 0) return [];
 
-  const embeddingModel = getEmbeddingModel();
+  const embeddingModel = getEmbeddingModel(orgId, "embedQuery");
   const [queryEmbedding] = await embeddingModel.embedDocuments([query]);
   if (!queryEmbedding) {
     throw new Error("Failed to generate an embedding for the search query");

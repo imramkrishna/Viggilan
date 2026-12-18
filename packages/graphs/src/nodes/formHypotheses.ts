@@ -23,7 +23,6 @@ export async function formHypotheses(
 ): Promise<VigilUpdateType> {
   const { primary, fallback } = createTierModels("strong", {
     orgId: state.orgId,
-    graph: "incident",
     threadId: state.threadId,
     node: "formHypotheses",
   });

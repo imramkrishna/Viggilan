@@ -23,7 +23,7 @@ export async function ingestDocument(params: IngestDocumentParams): Promise<{
     // 1. Parse PDF directly from public documentUrl, split into chunks, and embed
     const pages = await processPdf(documentUrl, documentId);
     const chunks = await generateChunks(pages);
-    const embeddings = await embedChunks(chunks);
+    const embeddings = await embedChunks(orgId, chunks);
 
     if (embeddings.length !== chunks.length) {
       throw new Error(

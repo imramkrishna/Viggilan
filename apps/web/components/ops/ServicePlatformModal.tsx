@@ -27,13 +27,16 @@ import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
+  getUsage,
   listIntegrations,
   registerService,
   testServiceLogs,
   type ConnectionTestResult,
+  type PlanUsage,
   type ServiceRow,
 } from "@/lib/api";
 import { parseRepoSlug } from "@/lib/github";
+import { isUsedUp } from "@/lib/usage";
 import type { DeploymentPlatform, IntegrationProvider, OrgIntegrationRow, PlatformConfig } from "@/types/vigil";
 
 const PLATFORMS = [
@@ -206,6 +209,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
   const [config, setConfig] = useState(() => toConfigFields(saved));
   const [monitoringEnabled, setMonitoringEnabled] = useState(service?.monitoringEnabled ?? false);
   const [integrations, setIntegrations] = useState<OrgIntegrationRow[]>([]);
+  const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [testing, setTesting] = useState(false);
   const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
   const [saving, setSaving] = useState(false);
@@ -215,7 +219,16 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
     listIntegrations()
       .then(setIntegrations)
       .catch(() => {});
+    // Without usage, the toggle works as before and the API still enforces the plan's limit.
+    getUsage()
+      .then(setUsage)
+      .catch(() => {});
   }, []);
+
+  /** At the plan's limit, monitoring can't be turned on, but a service that's already monitored keeps it. */
+  const monitoringFull =
+    usage !== null && !service?.monitoringEnabled && isUsedUp(usage.monitoredServices);
+  const monitoringOn = monitoringEnabled && !monitoringFull;
 
   const repoSlug = parseRepoSlug(repoUrl);
   const connectionOnly = CONNECTION_ONLY.includes(platform);
@@ -295,7 +308,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
         githubBranch,
         platform,
         platformConfig: platformConfig(),
-        monitoringEnabled,
+        monitoringEnabled: monitoringOn,
       });
       onClose();
     } catch (err) {
@@ -504,12 +517,18 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
             )}
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-3.5">
+          <label
+            className={`flex items-start gap-3 rounded-lg border border-line p-3.5 ${
+              monitoringFull ? "cursor-not-allowed" : "cursor-pointer"
+            }`}
+          >
             <input
               type="checkbox"
-              checked={monitoringEnabled}
+              checked={monitoringOn}
+              disabled={monitoringFull}
               onChange={(e) => setMonitoringEnabled(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-accent"
+              aria-describedby={usage ? "svc-monitoring-usage" : undefined}
+              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-accent disabled:cursor-not-allowed disabled:opacity-50"
             />
             <span>
               <span className="block text-[13px] font-medium text-fg">
@@ -519,6 +538,15 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
                 Vigil checks this service&apos;s errors every minute. It opens an incident on a crash,
                 or on 10 or more errors within 5 minutes.
               </span>
+              {usage && (
+                <span
+                  id="svc-monitoring-usage"
+                  className={`mt-1.5 block text-[12px] ${monitoringFull ? "text-amber-300" : "text-subtle"}`}
+                >
+                  {usage.monitoredServices.used} of {usage.monitoredServices.limit} monitored services used
+                  {monitoringFull && ". Turn off monitoring for another service to watch this one."}
+                </span>
+              )}
             </span>
           </label>
         </section>

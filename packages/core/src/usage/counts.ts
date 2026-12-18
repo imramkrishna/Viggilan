@@ -1,0 +1,51 @@
+/** Queries the usage module shares. Each runs inside the caller's `withOrgContext` transaction. */
+import { and, count, eq, gte, lt } from "drizzle-orm";
+import { investigationRuns, opsServices, orgs, type DbTransaction, type PlanName } from "../db";
+import type { Period } from "./period";
+
+function planQuery(tx: DbTransaction, orgId: string) {
+  return tx.select({ plan: orgs.plan }).from(orgs).where(eq(orgs.id, orgId));
+}
+
+function planOf(rows: { plan: PlanName }[], orgId: string): PlanName {
+  if (!rows[0]) throw new Error(`Workspace ${orgId} not found.`);
+  return rows[0].plan;
+}
+
+/** The workspace's plan. `orgs` has no row-level security, so any org context can read it. */
+export async function readOrgPlan(tx: DbTransaction, orgId: string): Promise<PlanName> {
+  return planOf(await planQuery(tx, orgId), orgId);
+}
+
+/**
+ * The workspace's plan, with its row locked until the transaction ends, so limit checks for
+ * one workspace take turns. Unlike FOR UPDATE, this lock doesn't block inserts that reference the org.
+ */
+export async function lockOrgPlan(tx: DbTransaction, orgId: string): Promise<PlanName> {
+  return planOf(await planQuery(tx, orgId).for("no key update"), orgId);
+}
+
+/** How many investigations the workspace used in the period: its counted runs that started in it. */
+export async function countInvestigations(tx: DbTransaction, orgId: string, period: Period) {
+  const [row] = await tx
+    .select({ used: count() })
+    .from(investigationRuns)
+    .where(
+      and(
+        eq(investigationRuns.orgId, orgId),
+        eq(investigationRuns.counted, true),
+        gte(investigationRuns.startedAt, period.start),
+        lt(investigationRuns.startedAt, period.end)
+      )
+    );
+  return row?.used ?? 0;
+}
+
+/** How many of the workspace's services have log monitoring turned on. */
+export async function countMonitoredServices(tx: DbTransaction, orgId: string) {
+  const [row] = await tx
+    .select({ used: count() })
+    .from(opsServices)
+    .where(and(eq(opsServices.orgId, orgId), eq(opsServices.monitoringEnabled, true)));
+  return row?.used ?? 0;
+}

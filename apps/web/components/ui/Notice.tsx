@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert, CircleCheck, Info, X } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from "lucide-react";
 
 const TONES = {
   success: {
@@ -9,6 +9,10 @@ const TONES = {
   error: {
     icon: CircleAlert,
     className: "border-rose-500/25 bg-rose-500/10 text-rose-200",
+  },
+  warning: {
+    icon: TriangleAlert,
+    className: "border-amber-500/25 bg-amber-500/10 text-amber-200",
   },
   info: {
     icon: Info,

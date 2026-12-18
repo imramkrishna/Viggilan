@@ -78,6 +78,20 @@
       "when": 1797179344576,
       "tag": "0010_repo_docs_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797526869431,
+      "tag": "0011_usage_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797526888520,
+      "tag": "0012_org_plans",
+      "breakpoints": true
     }
   ]
 }

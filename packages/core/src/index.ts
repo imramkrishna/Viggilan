@@ -9,3 +9,4 @@ export * from "./github";
 export * from "./logs";
 export * from "./incidents";
 export * from "./chats";
+export * from "./usage";

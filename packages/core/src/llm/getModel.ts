@@ -1,20 +1,32 @@
 import path from "node:path";
 import { ChatOpenAI } from "@langchain/openai";
+import { UsageRecorder, type ChatPurpose } from "./usageRecorder";
 
 export type modelTier = "fast" | "strong";
 
 const OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1";
 
-const PRIMARY_FAST_MODEL = "google/gemini-2.5-flash-lite";
-const FALLBACK_PRIMARY_MODEL = "qwen/qwen-2.5-coder-32b-instruct";
-const PRIMARY_STRONG_MODEL = "qwen/qwen-2.5-72b-instruct";
-const FALLBACK_STRONG_MODEL = "meta-llama/llama-3.3-70b-instruct";
+/** Each tier's model, the model that answers when it fails, and how long one call may take. */
+const TIERS = {
+  fast: {
+    primary: "google/gemini-2.5-flash-lite",
+    fallback: "qwen/qwen-2.5-coder-32b-instruct",
+    timeout: 15_000,
+  },
+  strong: {
+    primary: "qwen/qwen-2.5-72b-instruct",
+    fallback: "meta-llama/llama-3.3-70b-instruct",
+    timeout: 30_000,
+  },
+} as const;
 
 export interface GetModelOptions {
-  orgId?: string;
-  graph?: "incident";
+  /** The workspace the calls are recorded for in `llm_usage`. */
+  orgId: string;
+  /** What the calls are for, saved as their `purpose`. */
+  node: ChatPurpose;
+  /** The investigation run's LangGraph thread, so its calls can be added up. */
   threadId?: string;
-  node?: string;
   temperature?: number;
 }
 
@@ -33,85 +45,37 @@ export function resolveOpenRouterApiKey(): string {
   return apiKey;
 }
 
-export function createTierModels(tier: modelTier, opts: GetModelOptions = {}) {
+/** One OpenRouter chat model. Every call it makes is saved to `llm_usage`. */
+function createChatModel(model: string, timeout: number, opts: GetModelOptions) {
   const apiKey = resolveOpenRouterApiKey();
-
-  if (tier === "fast") {
-    const primary = new ChatOpenAI({
-      model: PRIMARY_FAST_MODEL,
-      apiKey,
-      temperature: opts.temperature ?? 0.1,
-      configuration: {
-        baseURL: OPENROUTER_BASE_URL,
-        apiKey,
-      },
-      timeout: 15_000,
-      maxRetries: 2,
-      modelKwargs: {
-        provider: {
-          allow_fallbacks: false,
-        },
-      },
-    });
-
-    const fallback = new ChatOpenAI({
-      model: FALLBACK_PRIMARY_MODEL,
-      apiKey,
-      temperature: opts.temperature ?? 0.1,
-      configuration: {
-        baseURL: OPENROUTER_BASE_URL,
-        apiKey,
-      },
-      timeout: 15_000,
-      maxRetries: 2,
-      modelKwargs: {
-        provider: {
-          allow_fallbacks: false,
-        },
-      },
-    });
-
-    return { primary, fallback };
-  }
-
-  const primary = new ChatOpenAI({
-    model: PRIMARY_STRONG_MODEL,
+  return new ChatOpenAI({
+    model,
     apiKey,
     temperature: opts.temperature ?? 0.1,
     configuration: {
       baseURL: OPENROUTER_BASE_URL,
       apiKey,
     },
-    timeout: 30_000,
+    timeout,
     maxRetries: 2,
     modelKwargs: {
       provider: {
         allow_fallbacks: false,
       },
     },
+    callbacks: [new UsageRecorder({ orgId: opts.orgId, threadId: opts.threadId, purpose: opts.node })],
   });
-
-  const fallback = new ChatOpenAI({
-    model: FALLBACK_STRONG_MODEL,
-    apiKey,
-    temperature: opts.temperature ?? 0.1,
-    configuration: {
-      baseURL: OPENROUTER_BASE_URL,
-      apiKey,
-    },
-    timeout: 30_000,
-    maxRetries: 2,
-    modelKwargs: {
-      provider: {
-        allow_fallbacks: false,
-      },
-    },
-  });
-
-  return { primary, fallback };
 }
 
-export function getModel(tier: modelTier, opts: GetModelOptions = {}) {
+export function createTierModels(tier: modelTier, opts: GetModelOptions) {
+  const { primary, fallback, timeout } = TIERS[tier];
+  return {
+    primary: createChatModel(primary, timeout, opts),
+    fallback: createChatModel(fallback, timeout, opts),
+  };
+}
+
+export function getModel(tier: modelTier, opts: GetModelOptions) {
   const { primary, fallback } = createTierModels(tier, opts);
   return primary.withFallbacks({ fallbacks: [fallback] });
 }
