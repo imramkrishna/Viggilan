@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
     "usage:report": "tsx src/scripts/usageReport.ts"
   },
   "exports": {
@@ -13,9 +14,7 @@
     "@viggilan/core": "workspace:*",
     "@viggilan/graphs": "workspace:*",
     "bullmq": "^6.5.3",
-    "ioredis": "^6.0.0"
-  },
-  "devDependencies": {
+    "ioredis": "^6.0.0",
     "tsx": "^4.23.15"
   }
 }

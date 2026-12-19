@@ -2,6 +2,7 @@
   "name": "viggilan",
   "version": "1.0.0",
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
   "scripts": {
     "dev": "pnpm --parallel -r run dev",
     "test": "vitest run",

@@ -15,9 +15,11 @@ if (!process.env.DATABASE_URL) {
 const connectionString =
   process.env.DATABASE_URL ?? "postgresql://viggilan:viggilan@localhost:5432/viggilan";
 
+const parsedPoolMax = Number(process.env.DB_POOL_MAX);
+
 export const pool = new Pool({
   connectionString,
-  max: 20,
+  max: Number.isInteger(parsedPoolMax) && parsedPoolMax > 0 ? parsedPoolMax : 20,
 });
 
 export const db: NodePgDatabase<typeof schema> = drizzle(pool, { schema });

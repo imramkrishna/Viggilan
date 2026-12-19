@@ -11,12 +11,27 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
 
+export const webOrigins = (process.env.WEB_URL ?? "http://localhost:3000")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+const authSecret =
+  process.env.BETTER_AUTH_SECRET ??
+  (process.env.NODE_ENV === "production"
+    ? undefined
+    : "viggilan-dev-secret-change-in-production-32-chars");
+
+if (!authSecret) {
+  throw new Error("BETTER_AUTH_SECRET must be set in production.");
+}
+
+const cookieDomain = process.env.AUTH_COOKIE_DOMAIN?.trim();
+
 export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:4000",
-  secret:
-    process.env.BETTER_AUTH_SECRET ??
-    "viggilan-dev-secret-change-in-production-32-chars",
-  trustedOrigins: [process.env.WEB_URL ?? "http://localhost:3000"],
+  secret: authSecret,
+  trustedOrigins: webOrigins,
   database: drizzleAdapter(db, {
     provider: "pg",
     schema,
@@ -42,6 +57,14 @@ export const auth = betterAuth({
     database: {
       generateId: () => crypto.randomUUID(),
     },
+    ...(cookieDomain
+      ? {
+          crossSubDomainCookies: {
+            enabled: true,
+            domain: cookieDomain,
+          },
+        }
+      : {}),
   },
   databaseHooks: {
     user: {

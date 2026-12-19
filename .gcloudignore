@@ -1,0 +1,6 @@
+#!include:.gitignore
+.git/
+.github/
+deploy/
+specs/
+DEPLOYMENT.md

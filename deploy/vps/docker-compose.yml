@@ -1,0 +1,13 @@
+services:
+  worker:
+    image: ${WORKER_IMAGE:?Set WORKER_IMAGE in .env.worker (e.g. ghcr.io/your-user/your-repo-worker:latest)}
+    container_name: viggilan-worker
+    restart: unless-stopped
+    stop_grace_period: 45s
+    env_file:
+      - .env.worker
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"

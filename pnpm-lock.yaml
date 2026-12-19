@@ -47,6 +47,9 @@ importers:
       pg:
         specifier: ^8.23.1
         version: 8.23.1
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
     devDependencies:
       '@types/cors':
         specifier: ^2.8.19
@@ -63,9 +66,6 @@ importers:
       '@types/pg':
         specifier: ^8.23.1
         version: 8.23.1
-      tsx:
-        specifier: ^4.23.15
-        version: 4.23.15
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
@@ -124,7 +124,6 @@ importers:
       ioredis:
         specifier: ^6.0.0
         version: 6.0.0
-    devDependencies:
       tsx:
         specifier: ^4.23.15
         version: 4.23.15
