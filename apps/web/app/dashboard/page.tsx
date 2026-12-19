@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useState } from "rea
 import { useRouter, useSearchParams } from "next/navigation";
 import { Menu, PanelLeft } from "lucide-react";
 import { ChatHistoryView } from "@/components/ChatHistoryView";
-import { VigilCopilotChat } from "@/components/chat/VigilCopilotChat";
+import { ViggilanCopilotChat } from "@/components/chat/ViggilanCopilotChat";
 import { NewIncidentModal } from "@/components/dashboard/NewIncidentModal";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { TABS, VIEWS, type TabId } from "@/components/dashboard/views";
@@ -13,7 +13,7 @@ import { IncidentsView } from "@/components/IncidentsView";
 import { ServicesView } from "@/components/ops/ServicesView";
 import { SettingsView } from "@/components/SettingsView";
 import { Notice } from "@/components/ui/Notice";
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 import { getMe, signOut, type AuthUser, type EvaluationResult, type IncidentRow } from "@/lib/api";
 import {
   clearChatThreads,
@@ -27,7 +27,7 @@ import {
   useChatHistory,
   type ChatThread,
 } from "@/lib/chatHistory";
-import type { ChatTurn } from "@/types/vigil";
+import type { ChatTurn } from "@/types/viggilan";
 
 /** The conversation shown in the chat tab. Changing `key` remounts the chat. */
 interface ActiveChat {
@@ -200,7 +200,7 @@ function DashboardContent() {
   };
 
   if (!user) {
-    return <VigilLoader variant="fullscreen" label="Loading workspace…" className="bg-canvas" />;
+    return <ViggilanLoader variant="fullscreen" label="Loading workspace…" className="bg-canvas" />;
   }
 
   const sidebarProps = {
@@ -270,7 +270,7 @@ function DashboardContent() {
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
         {/* The chat stays mounted while other tabs are open, so a running evaluation isn't lost. */}
         <div className={tab === "ask" ? "h-full w-full overflow-hidden" : "hidden"}>
-          <VigilCopilotChat
+          <ViggilanCopilotChat
             key={chat.key}
             initialConversationId={chat.conversationId}
             initialTurns={chat.turns}
@@ -351,7 +351,7 @@ function DashboardContent() {
 export default function DashboardPage() {
   return (
     <Suspense
-      fallback={<VigilLoader variant="fullscreen" label="Loading workspace…" className="bg-canvas" />}
+      fallback={<ViggilanLoader variant="fullscreen" label="Loading workspace…" className="bg-canvas" />}
     >
       <DashboardContent />
     </Suspense>

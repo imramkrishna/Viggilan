@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { addIncidentEvent } from "@vigil/core";
+import { addIncidentEvent } from "@viggilan/core";
 import { redisConnection } from "../config/redis";
 import { INVESTIGATE_QUEUE, type InvestigateJobData } from "../queues/types";
 import { investigateIncident } from "../jobs/investigateIncident";

@@ -32,7 +32,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field, TextArea, TextInput } from "@/components/ui/form";
 import { Notice } from "@/components/ui/Notice";
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 import {
   createIntegration,
   deleteIntegration,
@@ -41,7 +41,7 @@ import {
   updateIntegration,
 } from "@/lib/api";
 import { formatRelativeTime } from "@/lib/format";
-import type { IntegrationProvider, IntegrationStatus, OrgIntegrationRow } from "@/types/vigil";
+import type { IntegrationProvider, IntegrationStatus, OrgIntegrationRow } from "@/types/viggilan";
 
 interface PublicFieldSpec {
   key: string;
@@ -78,10 +78,10 @@ interface ProviderSpec {
 const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
   gcp: {
     title: "Connect Google Cloud",
-    description: "Vigil reads Cloud Run and VM logs with a read-only service account key.",
+    description: "Viggilan reads Cloud Run and VM logs with a read-only service account key.",
     icon: Cloud,
     emptyTitle: "No GCP connection yet",
-    emptyDescription: "Add one above so Vigil can read your Cloud Run and VM logs.",
+    emptyDescription: "Add one above so Viggilan can read your Cloud Run and VM logs.",
     namePlaceholder: "GCP Production",
     steps: [
       "Create a service account in the project that runs your services.",
@@ -109,10 +109,10 @@ const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
   },
   vercel: {
     title: "Connect Vercel",
-    description: "Vigil reads a project's production runtime logs with a Vercel access token.",
+    description: "Viggilan reads a project's production runtime logs with a Vercel access token.",
     icon: Triangle,
     emptyTitle: "No Vercel connection yet",
-    emptyDescription: "Add a project ID and access token above so Vigil can read your Vercel logs.",
+    emptyDescription: "Add a project ID and access token above so Viggilan can read your Vercel logs.",
     namePlaceholder: "Vercel Production",
     steps: [
       "In Vercel, open Account Settings → Tokens and create an access token (scoped to the team that owns the project).",
@@ -130,10 +130,10 @@ const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
   },
   render: {
     title: "Connect Render",
-    description: "Vigil reads a Render service's logs with an API key.",
+    description: "Viggilan reads a Render service's logs with an API key.",
     icon: Rocket,
     emptyTitle: "No Render connection yet",
-    emptyDescription: "Add a service ID and API key above so Vigil can read your Render logs.",
+    emptyDescription: "Add a service ID and API key above so Viggilan can read your Render logs.",
     namePlaceholder: "Render Production",
     steps: [
       "In Render, open Account Settings → API Keys and create an API key.",
@@ -151,10 +151,10 @@ const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
   },
   aws: {
     title: "Connect AWS Lambda",
-    description: "Vigil reads Lambda logs from CloudWatch using a read-only IAM access key.",
+    description: "Viggilan reads Lambda logs from CloudWatch using a read-only IAM access key.",
     icon: Zap,
     emptyTitle: "No AWS connection yet",
-    emptyDescription: "Add an IAM access key and region above so Vigil can read your Lambda logs.",
+    emptyDescription: "Add an IAM access key and region above so Viggilan can read your Lambda logs.",
     namePlaceholder: "AWS Production",
     steps: [
       "Create an IAM user with read-only CloudWatch permissions (logs:FilterLogEvents and logs:DescribeLogGroups on arn:aws:logs:*:*:log-group:/aws/lambda/*).",
@@ -175,10 +175,10 @@ const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
   },
   cloudflare: {
     title: "Connect Cloudflare Workers",
-    description: "Vigil queries Workers Logs with an account-scoped Cloudflare API token.",
+    description: "Viggilan queries Workers Logs with an account-scoped Cloudflare API token.",
     icon: Flame,
     emptyTitle: "No Cloudflare connection yet",
-    emptyDescription: "Add your account ID and API token above so Vigil can read Workers Logs.",
+    emptyDescription: "Add your account ID and API token above so Viggilan can read Workers Logs.",
     namePlaceholder: "Cloudflare Production",
     steps: [
       "Enable Workers Logs on your Workers ([observability] enabled = true in wrangler.toml).",
@@ -198,20 +198,20 @@ const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
   },
   ssh: {
     title: "Connect VPS (SSH)",
-    description: "Vigil reads systemd journal or log files on any Linux VPS (Hostinger, DigitalOcean, Hetzner, …) over SSH.",
+    description: "Viggilan reads systemd journal or log files on any Linux VPS (Hostinger, DigitalOcean, Hetzner, …) over SSH.",
     icon: Terminal,
     emptyTitle: "No VPS connection yet",
     emptyDescription: "Add your server's host, username and a dedicated SSH private key above.",
     namePlaceholder: "Production VPS",
     steps: [
-      "Create a dedicated read-only user on the server (no sudo) and add it to the systemd-journal group: sudo usermod -aG systemd-journal vigil.",
-      "Generate a dedicated Ed25519 key pair without a passphrase and add the public key to ~vigil/.ssh/authorized_keys.",
-      "Add the server details and private key below. Vigil scans and pins the server's host key on save.",
+      "Create a dedicated read-only user on the server (no sudo) and add it to the systemd-journal group: sudo usermod -aG systemd-journal viggilan.",
+      "Generate a dedicated Ed25519 key pair without a passphrase and add the public key to ~viggilan/.ssh/authorized_keys.",
+      "Add the server details and private key below. Viggilan scans and pins the server's host key on save.",
     ],
     fields: [
       { key: "host", label: "Host or IP", placeholder: "203.0.113.10 or prod.example.com", icon: Globe },
       { key: "port", label: "Port", placeholder: "22", icon: Hash, defaultValue: "22" },
-      { key: "username", label: "SSH username", placeholder: "vigil", icon: User },
+      { key: "username", label: "SSH username", placeholder: "viggilan", icon: User },
     ],
     secret: {
       label: "SSH private key",
@@ -590,7 +590,7 @@ export function IntegrationsSettingsPanel({ provider }: { provider: IntegrationP
         bodyClassName=""
       >
         {loading ? (
-          <VigilLoader variant="section" label="Loading connections…" />
+          <ViggilanLoader variant="section" label="Loading connections…" />
         ) : integrations.length === 0 ? (
           <EmptyState icon={spec.icon} title={spec.emptyTitle} description={spec.emptyDescription} />
         ) : (

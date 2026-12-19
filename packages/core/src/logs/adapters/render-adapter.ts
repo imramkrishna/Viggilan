@@ -1,5 +1,5 @@
 /**
- * Render adapter: reads a Render service's logs with a customer's API key. Vigil stores two
+ * Render adapter: reads a Render service's logs with a customer's API key. Viggilan stores two
  * things per connection: the Render service ID (`srv-…`, kept in the `projectId` field so it
  * works like the other providers) and the API key. The workspace (owner) ID that Render's logs
  * endpoint needs is looked up from the service.
@@ -7,7 +7,7 @@
  * Reading logs (queryRenderLogs) takes three steps:
  *   1. getOwnerId()  asks Render which workspace owns the service.
  *   2. fetchLogs()   lists the service's logs in the time window, newest first.
- *   3. toLogEntry()  turns each of Render's logs into Vigil's LogEntry.
+ *   3. toLogEntry()  turns each of Render's logs into Viggilan's LogEntry.
  *
  * The other exports are used outside that path:
  *   - queryRenderErrorLines()  the log monitor's read: error lines since a time.
@@ -29,7 +29,7 @@ const MAX_PAGE_SIZE = 100;
 
 export type RenderTarget = Extract<PlatformConfig, { platform: "render" }>;
 
-/** A log as Render returns it, with only the fields Vigil reads. */
+/** A log as Render returns it, with only the fields Viggilan reads. */
 interface RenderLog {
   id?: string;
   timestamp?: string;

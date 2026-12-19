@@ -278,12 +278,12 @@
 @keyframes dash-pop { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes dash-rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
 @keyframes dash-slide { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
-@keyframes vigil-breathe { 0%, 100% { opacity: 0.85; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes viggilan-breathe { 0%, 100% { opacity: 0.85; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
 .dash-fade { animation: dash-fade 0.16s ease-out both; }
 .dash-pop { animation: dash-pop 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .dash-rise { animation: dash-rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .dash-slide { animation: dash-slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.vigil-breathe { animation: vigil-breathe 1.8s ease-in-out infinite; }
+.viggilan-breathe { animation: viggilan-breathe 1.8s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   .aurora-blade,
@@ -291,7 +291,7 @@
   .dash-pop,
   .dash-rise,
   .dash-slide,
-  .vigil-breathe {
+  .viggilan-breathe {
     animation: none;
   }
 }

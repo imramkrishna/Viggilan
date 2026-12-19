@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { CopyButton } from "@/components/ui/CopyButton";
 
-/** The markdown subset Vigil's answers use. */
+/** The markdown subset Viggilan's answers use. */
 type Block =
   | { kind: "code"; lang: string; code: string }
   | { kind: "heading"; level: number; text: string }

@@ -19,7 +19,8 @@ const geistMono = Geist_Mono({
 
 // Favicons come from app/icon.png and app/apple-icon.png.
 export const metadata: Metadata = {
-  title: "Vigil — Deployment Failure Evaluation & Fix Copilot",
+  metadataBase: new URL("https://viggilan.com"),
+  title: "Viggilan — Deployment Failure Evaluation & Fix Copilot",
   description:
     "AI copilot that correlates recent GitHub deploys, live Google Cloud logs, and indexed runbooks to diagnose deployment failures and suggest fixes.",
 };

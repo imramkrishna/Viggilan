@@ -18,8 +18,8 @@ import {
   type Incident,
   type IncidentStatus,
   type Severity,
-} from "@vigil/core";
-import { runInvestigation } from "@vigil/graphs";
+} from "@viggilan/core";
+import { runInvestigation } from "@viggilan/graphs";
 import { sendError } from "./sendError";
 
 // GET /api/incidents — List all incidents / failure evaluations for the active organization

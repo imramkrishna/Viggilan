@@ -2,7 +2,7 @@ import { Worker } from "bullmq";
 import { redisConnection } from "../config/redis";
 import { INJESTION_QUEUE, type IngestionJobData } from "../queues/types";
 import { ingestDocument } from "../jobs/ingestDocument";
-import { markDocumentFailed } from "@vigil/core";
+import { markDocumentFailed } from "@viggilan/core";
 
 export const injestionWorker = new Worker<IngestionJobData>(
   INJESTION_QUEUE,

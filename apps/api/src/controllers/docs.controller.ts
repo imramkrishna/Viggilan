@@ -7,8 +7,8 @@ import {
   listDocuments,
   saveDocument,
   uploadFileToS3,
-} from "@vigil/core";
-import { injestionQueue } from "@vigil/worker/queue";
+} from "@viggilan/core";
+import { injestionQueue } from "@viggilan/worker/queue";
 
 // POST /api/docs/upload — Upload PDF to S3, save document record, and ingest via documentUrl
 export async function uploadDocController(req: Request, res: Response) {

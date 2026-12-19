@@ -1,5 +1,5 @@
 import { Queue } from "bullmq";
-import { listMonitoredServices, listOrgIds } from "@vigil/core";
+import { listMonitoredServices, listOrgIds } from "@viggilan/core";
 import { redisConnection } from "../config/redis";
 import {
   DOCS_SYNC_QUEUE,

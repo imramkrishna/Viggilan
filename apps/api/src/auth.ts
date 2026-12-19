@@ -6,7 +6,7 @@ import {
   schema,
   withOrgContext,
   withUserContext,
-} from "@vigil/core";
+} from "@viggilan/core";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
@@ -15,7 +15,7 @@ export const auth = betterAuth({
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:4000",
   secret:
     process.env.BETTER_AUTH_SECRET ??
-    "vigil-dev-secret-change-in-production-32-chars",
+    "viggilan-dev-secret-change-in-production-32-chars",
   trustedOrigins: [process.env.WEB_URL ?? "http://localhost:3000"],
   database: drizzleAdapter(db, {
     provider: "pg",

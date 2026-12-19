@@ -8,7 +8,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SEVERITY_INFO, SEVERITY_OPTIONS } from "@/components/ui/severity";
-import type { Severity } from "@/types/vigil";
+import type { Severity } from "@/types/viggilan";
 
 interface NewIncidentModalProps {
   onClose: () => void;
@@ -55,7 +55,7 @@ export function NewIncidentModal({ onClose, onCreated }: NewIncidentModalProps) 
   return (
     <Modal
       title="New incident"
-      description="Vigil will check recent deploys, live logs and your runbooks."
+      description="Viggilan will check recent deploys, live logs and your runbooks."
       icon={Siren}
       onClose={onClose}
       onSubmit={submit}
@@ -112,7 +112,7 @@ export function NewIncidentModal({ onClose, onCreated }: NewIncidentModalProps) 
             label="Service"
             htmlFor="incident-service"
             optional
-            hint="Vigil reads this service's logs and deploys first."
+            hint="Viggilan reads this service's logs and deploys first."
           >
             <Select
               id="incident-service"
@@ -120,7 +120,7 @@ export function NewIncidentModal({ onClose, onCreated }: NewIncidentModalProps) 
               onChange={(e) => setServiceId(e.target.value)}
               aria-describedby="incident-service-hint"
             >
-              <option value="">Not sure, let Vigil find it</option>
+              <option value="">Not sure, let Viggilan find it</option>
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name}

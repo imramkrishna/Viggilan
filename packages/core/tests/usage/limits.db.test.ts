@@ -29,7 +29,7 @@ import {
 } from "../../src/usage";
 
 const onTestDatabase =
-  new URL(process.env.DATABASE_URL ?? "postgresql://localhost/none").pathname === "/vigil_test";
+  new URL(process.env.DATABASE_URL ?? "postgresql://localhost/none").pathname === "/viggilan_test";
 const dbReady =
   onTestDatabase &&
   (await db.execute(sql`select 1 from investigation_runs limit 0`).then(
@@ -37,7 +37,7 @@ const dbReady =
     () => false
   ));
 if (!dbReady) {
-  console.warn("Skipping the plan-limit database tests: no migrated vigil_test database.");
+  console.warn("Skipping the plan-limit database tests: no migrated viggilan_test database.");
 }
 
 const createdOrgs: string[] = [];

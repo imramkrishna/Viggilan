@@ -17,7 +17,7 @@ import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { TextInput } from "@/components/ui/form";
 import { Notice } from "@/components/ui/Notice";
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 import { deleteDoc, listDocs, uploadDocPdf, type DocumentRow } from "@/lib/api";
 import { formatRelativeTime } from "@/lib/format";
 
@@ -183,12 +183,12 @@ export function DocsAdminAndOpsView() {
         className={`card overflow-hidden transition-colors ${dragging ? "border-accent bg-accent/5" : ""}`}
       >
         {loading ? (
-          <VigilLoader variant="section" label="Loading runbooks…" />
+          <ViggilanLoader variant="section" label="Loading runbooks…" />
         ) : docs.length === 0 ? (
           <EmptyState
             icon={FileUp}
             title="Drop PDF runbooks here"
-            description="Upload runbooks and architecture docs (up to 20 MB each). Vigil searches them when it evaluates a failure."
+            description="Upload runbooks and architecture docs (up to 20 MB each). Viggilan searches them when it evaluates a failure."
             action={
               <button type="button" onClick={() => fileRef.current?.click()} className="btn btn-outline">
                 <Upload className="h-4 w-4" />

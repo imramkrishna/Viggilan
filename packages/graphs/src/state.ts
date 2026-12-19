@@ -39,7 +39,7 @@ export const OpsContextSchema = z.object({
   diffs: z.array(z.record(z.string(), z.unknown())).default([]),
 });
 
-export const VigilState = new StateSchema({
+export const ViggilanState = new StateSchema({
   // Request context
   orgId: z.string(),
   threadId: z.string(),
@@ -95,8 +95,8 @@ export const VigilState = new StateSchema({
 });
 
 export type OpsContext = z.infer<typeof OpsContextSchema>;
-export type VigilStateType = typeof VigilState.State;
-export type VigilUpdateType = typeof VigilState.Update;
+export type ViggilanStateType = typeof ViggilanState.State;
+export type ViggilanUpdateType = typeof ViggilanState.Update;
 export type Citation = z.infer<typeof CitationSchema>;
 export type Hypothesis = z.infer<typeof HypothesisSchema>;
 export type SuggestedFix = z.infer<typeof SuggestedFixSchema>;

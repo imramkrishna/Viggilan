@@ -82,7 +82,7 @@ const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: Sparkles,
     title: "Get causes and fixes",
-    body: "Vigil checks deploys, logs and runbooks, then returns ranked causes with fixes to run.",
+    body: "Viggilan checks deploys, logs and runbooks, then returns ranked causes with fixes to run.",
   },
 ];
 
@@ -90,7 +90,7 @@ const SECURITY: { icon: LucideIcon; title: string; body: string }[] = [
   {
     icon: LockKeyhole,
     title: "Read-only by design",
-    body: "Vigil needs only the Logs Viewer role in Google Cloud and read access to your repositories.",
+    body: "Viggilan needs only the Logs Viewer role in Google Cloud and read access to your repositories.",
   },
   {
     icon: ShieldCheck,
@@ -135,7 +135,7 @@ export default function HomePage() {
           </h1>
 
           <p className="mt-5 max-w-[620px] text-[17px] leading-relaxed text-muted sm:text-[18px]">
-            Vigil correlates your recent GitHub deploys, live Cloud Run and VM logs, and indexed
+            Viggilan correlates your recent GitHub deploys, live Cloud Run and VM logs, and indexed
             runbooks to rank the likely root causes and suggest fixes you can run.
           </p>
 
@@ -189,7 +189,7 @@ export default function HomePage() {
           <SectionHeading
             eyebrow="Features"
             title="Built to be trusted at 3 a.m."
-            body="Vigil does the digging an on-call engineer would do, and shows its work."
+            body="Viggilan does the digging an on-call engineer would do, and shows its work."
           />
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map(({ icon: Icon, title, body }) => (
@@ -290,8 +290,8 @@ export default function HomePage() {
         <div className="mx-auto flex max-w-[1120px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div>
             <Link href="/" className="flex items-center gap-2">
-              <Image src="/vigil.svg" alt="" width={20} height={20} className="h-5 w-5" />
-              <span className="text-[14.5px] font-semibold text-fg-strong">Vigil</span>
+              <Image src="/viggilan.svg" alt="" width={20} height={20} className="h-5 w-5" />
+              <span className="text-[14.5px] font-semibold text-fg-strong">Viggilan</span>
             </Link>
             <p className="mt-2 text-[13px] text-subtle">
               Deployment failure evaluation, grounded in your runbooks.

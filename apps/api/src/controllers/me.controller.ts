@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getOrgGitHubToken } from "@vigil/core";
+import { getOrgGitHubToken } from "@viggilan/core";
 
 // GET /api/me — Return authenticated user, active workspace (orgId), RBAC role, and GitHub connection status
 export async function getMeController(req: Request, res: Response) {

@@ -1,12 +1,12 @@
 /**
  * AWS Lambda adapter: reads a function's logs from CloudWatch Logs, authenticated with an IAM
- * access key. Vigil stores the access key ID and region (public metadata) and the secret access
+ * access key. Viggilan stores the access key ID and region (public metadata) and the secret access
  * key (encrypted). A service stores the function name (in `projectId`) and, optionally, a region
  * that overrides the connection's.
  *
  * Lambda writes to the log group `/aws/lambda/<functionName>`. Reading logs takes three steps:
  *   1. filterLogEvents()  asks CloudWatch for the events in the time window (a signed request).
- *   2. toLogEntry()       turns each event into Vigil's LogEntry.
+ *   2. toLogEntry()       turns each event into Viggilan's LogEntry.
  *   3. levelOf()          works out the level from Lambda's text format, JSON logs, or error words.
  *
  * No AWS SDK is used: requests are signed with Signature Version 4 in this file, which keeps

@@ -55,7 +55,7 @@ export const conversations = pgTable(
     orgId: uuid("org_id")
       .notNull()
       .references(() => orgs.id, { onDelete: "cascade" }),
-    /** Null for chats Vigil opened itself, such as an automatic incident's. */
+    /** Null for chats Viggilan opened itself, such as an automatic incident's. */
     userId: uuid("user_id").references(() => user.id, { onDelete: "cascade" }),
     /** Links 1:1 with LangGraph PostgresSaver checkpoint thread */
     threadId: text("thread_id").notNull().unique(),

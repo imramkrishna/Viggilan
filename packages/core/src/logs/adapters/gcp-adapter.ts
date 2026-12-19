@@ -5,7 +5,7 @@
  * Reading logs (queryGcpLogs) takes three steps:
  *   1. buildFilter()  turns the target and the query into a Logging query string.
  *   2. fetchLogs()    gets an access token (getAccessToken) and asks Cloud Logging for the logs.
- *   3. toLogEntry()   turns each of Google's logs into Vigil's LogEntry.
+ *   3. toLogEntry()   turns each of Google's logs into Viggilan's LogEntry.
  *
  * Google's API calls a log line a "LogEntry" (its endpoint is entries:list); this file says "log".
  *
@@ -34,7 +34,7 @@ const ERROR_LINES_PAGE_SIZE = 500;
 /** The label that holds a VM's name; its resource labels hold only the numeric instance ID. */
 const VM_NAME_LABEL = "compute.googleapis.com/resource_name";
 
-/** Vigil level → Cloud Logging severity. Used as a minimum when filtering. */
+/** Viggilan level → Cloud Logging severity. Used as a minimum when filtering. */
 const LEVEL_TO_SEVERITY: Record<LogLevel, string> = {
   debug: "DEBUG",
   info: "INFO",
@@ -44,7 +44,7 @@ const LEVEL_TO_SEVERITY: Record<LogLevel, string> = {
 };
 
 /**
- * How Vigil spots an error in a line that has no severity, such as plain-text `console.error`
+ * How Viggilan spots an error in a line that has no severity, such as plain-text `console.error`
  * output on Cloud Run: error words like "Error:", "TypeError", "Exception", "panic" or
  * "out of memory". Written so it works both as a JavaScript and a Cloud Logging (RE2) regex.
  */
@@ -60,11 +60,11 @@ const NO_SEVERITY_ERROR_FILTER =
   `(severity=DEFAULT AND NOT textPayload=~"^[[:space:]]" AND ` +
   `(textPayload=~"(?i)(${ERROR_TEXT_PATTERN})" OR jsonPayload.message=~"(?i)(${ERROR_TEXT_PATTERN})"))`;
 
-/** Every line Vigil counts as an error: the same rules `levelOf` applies to a single line. */
+/** Every line Viggilan counts as an error: the same rules `levelOf` applies to a single line. */
 const ERROR_FILTER = `(severity>=ERROR OR httpRequest.status>=500 OR ${NO_SEVERITY_ERROR_FILTER})`;
 const WARN_FILTER = `(severity>=WARNING OR httpRequest.status>=400 OR ${NO_SEVERITY_ERROR_FILTER})`;
 
-/** Cloud Logging's nine severities → Vigil's five levels. */
+/** Cloud Logging's nine severities → Viggilan's five levels. */
 const SEVERITY_TO_LEVEL: Record<string, LogLevel> = {
   DEFAULT: "info",
   DEBUG: "debug",
@@ -77,7 +77,7 @@ const SEVERITY_TO_LEVEL: Record<string, LogLevel> = {
   EMERGENCY: "fatal",
 };
 
-/** The fields of a service account key file that Vigil uses. */
+/** The fields of a service account key file that Viggilan uses. */
 interface ServiceAccountKey {
   type: "service_account";
   client_email: string;
@@ -85,7 +85,7 @@ interface ServiceAccountKey {
   private_key_id?: string;
 }
 
-/** A log as Cloud Logging returns it (Google's "LogEntry"), with only the fields Vigil reads. */
+/** A log as Cloud Logging returns it (Google's "LogEntry"), with only the fields Viggilan reads. */
 interface GoogleLog {
   insertId?: string;
   timestamp?: string;
@@ -182,9 +182,9 @@ export async function checkGcpAccess(keyJson: string, projectId: string): Promis
  *
  * @example
  * parseServiceAccountKey(
- *   '{"type":"service_account","client_email":"vigil@my-proj.iam.gserviceaccount.com","private_key":"-----BEGIN PRIVATE KEY-----\n…"}'
+ *   '{"type":"service_account","client_email":"viggilan@my-proj.iam.gserviceaccount.com","private_key":"-----BEGIN PRIVATE KEY-----\n…"}'
  * );
- * // → { type: "service_account", client_email: "vigil@my-proj.iam.gserviceaccount.com",
+ * // → { type: "service_account", client_email: "viggilan@my-proj.iam.gserviceaccount.com",
  * //     private_key: "-----BEGIN PRIVATE KEY-----\n…" }
  *
  * parseServiceAccountKey("hello");                      // throws: isn't valid JSON
@@ -485,7 +485,7 @@ function quoted(value: string): string {
 // ─── Normalizing logs ────────────────────────────────────────────────
 
 /**
- * Turns one of Google's logs into Vigil's LogEntry. Missing fields fall back:
+ * Turns one of Google's logs into Viggilan's LogEntry. Missing fields fall back:
  * no insertId → a random id; no timestamp → receiveTimestamp, else now.
  *
  * @example

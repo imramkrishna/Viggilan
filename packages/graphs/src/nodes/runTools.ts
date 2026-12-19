@@ -1,6 +1,6 @@
 import { ToolMessage, type AIMessage } from "@langchain/core/messages";
-import { createVigilTools } from "../tools";
-import type { VigilStateType, VigilUpdateType } from "../state";
+import { createViggilanTools } from "../tools";
+import type { ViggilanStateType, ViggilanUpdateType } from "../state";
 
 /** Merge new rows into existing ones, skipping rows with an id we already have. */
 function mergeById<T extends Record<string, unknown>>(current: T[], next: T[]): T[] {
@@ -9,10 +9,10 @@ function mergeById<T extends Record<string, unknown>>(current: T[], next: T[]): 
 }
 
 /** Runs the tool calls requested by the last AI message and records what they found. */
-export async function runTools(state: VigilStateType): Promise<VigilUpdateType> {
+export async function runTools(state: ViggilanStateType): Promise<ViggilanUpdateType> {
   const last = state.messages.at(-1) as AIMessage | undefined;
   const toolCalls = last?.tool_calls ?? [];
-  const { tools, collected } = createVigilTools(state.orgId);
+  const { tools, collected } = createViggilanTools(state.orgId);
 
   const results = await Promise.all(
     toolCalls.map(async (call) => {

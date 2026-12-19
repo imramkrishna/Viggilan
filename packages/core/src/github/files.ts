@@ -52,7 +52,7 @@ export async function fetchRepoFileTree(params: {
   return { tree: data.tree, truncated: data.truncated };
 }
 
-/** The repo folder Vigil reads runbooks from, besides the repo root. */
+/** The repo folder Viggilan reads runbooks from, besides the repo root. */
 const DOCS_FOLDER = "docs";
 
 /** README.md, readme.MD, … */

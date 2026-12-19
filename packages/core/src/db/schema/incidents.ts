@@ -14,7 +14,7 @@ export const INCIDENT_STATUSES = [
 ] as const;
 export type IncidentStatus = (typeof INCIDENT_STATUSES)[number];
 
-/** Who opened the incident: a person, or Vigil's log monitor (Spec 14). */
+/** Who opened the incident: a person, or Viggilan's log monitor (Spec 14). */
 export const INCIDENT_SOURCES = ["manual", "log_monitor"] as const;
 export type IncidentSource = (typeof INCIDENT_SOURCES)[number];
 
@@ -83,7 +83,7 @@ export const incidentEvents = pgTable(
       .notNull()
       .references(() => incidents.id, { onDelete: "cascade" }),
     kind: text("kind", { enum: INCIDENT_EVENT_KINDS }).notNull(),
-    /** The person who caused the event; null when Vigil did. */
+    /** The person who caused the event; null when Viggilan did. */
     actorId: uuid("actor_id").references(() => user.id, { onDelete: "set null" }),
     detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
     createdAt: timestamp("created_at", { withTimezone: true })

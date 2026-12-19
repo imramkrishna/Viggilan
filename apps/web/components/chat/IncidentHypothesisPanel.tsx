@@ -2,7 +2,7 @@ import { Lightbulb, Wrench } from "lucide-react";
 import { Badge, PRIORITY_TONE } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { CopyButton } from "@/components/ui/CopyButton";
-import type { Hypothesis, SuggestedFix } from "@/types/vigil";
+import type { Hypothesis, SuggestedFix } from "@/types/viggilan";
 
 /** Confidence as a whole percentage. Older responses already send 0–100. */
 function toPercent(confidence: number) {
@@ -68,7 +68,7 @@ interface IncidentHypothesisPanelProps {
   suggestedFixes?: SuggestedFix[];
 }
 
-/** Ranked root causes and the fixes Vigil suggests. Renders nothing when there are neither. */
+/** Ranked root causes and the fixes Viggilan suggests. Renders nothing when there are neither. */
 export function IncidentHypothesisPanel({
   hypotheses = [],
   suggestedFixes = [],

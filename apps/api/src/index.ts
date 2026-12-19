@@ -20,7 +20,7 @@ app.all("/api/auth/*splat", toNodeHandler(auth));
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/health", (_req, res) => {
-  res.json({ status: "ok", service: "@vigil/api" });
+  res.json({ status: "ok", service: "@viggilan/api" });
 });
 
 app.use("/api", apiRouter);
@@ -29,6 +29,6 @@ const port = Number(process.env.PORT ?? 4000);
 
 if (process.env.NODE_ENV !== "test") {
   app.listen(port, () => {
-    console.log(`@vigil/api listening on http://localhost:${port}`);
+    console.log(`@viggilan/api listening on http://localhost:${port}`);
   });
 }

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BookOpen, ExternalLink, FileText, ShieldCheck, TriangleAlert } from "lucide-react";
-import type { Citation, Confidence } from "@/types/vigil";
+import type { Citation, Confidence } from "@/types/viggilan";
 
 const CONFIDENCE_LABEL: Record<Confidence, string> = {
   high: "High confidence",
@@ -25,7 +25,7 @@ interface CitationCardsProps {
   grounded?: boolean;
 }
 
-/** Source chips under an answer; selecting one shows the excerpt Vigil relied on. */
+/** Source chips under an answer; selecting one shows the excerpt Viggilan relied on. */
 export function CitationCards({ citations, confidence, grounded = true }: CitationCardsProps) {
   const [openId, setOpenId] = useState<string | null>(null);
   const openCitation = citations.find((c) => c.sourceId === openId);

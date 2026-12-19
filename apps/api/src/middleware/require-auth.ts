@@ -1,4 +1,4 @@
-import { members, orgs, type Role, withUserContext } from "@vigil/core";
+import { members, orgs, type Role, withUserContext } from "@viggilan/core";
 import { fromNodeHeaders } from "better-auth/node";
 import { and, eq } from "drizzle-orm";
 import type { NextFunction, Request, Response } from "express";

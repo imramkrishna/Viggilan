@@ -1,4 +1,4 @@
-import type { Severity } from "@/types/vigil";
+import type { Severity } from "@/types/viggilan";
 import type { SegmentOption } from "./SegmentedControl";
 
 export const SEVERITY_OPTIONS: SegmentOption<Severity>[] = [

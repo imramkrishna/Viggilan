@@ -24,8 +24,8 @@ export function Navbar() {
         className="glass pointer-events-auto flex w-full max-w-[920px] items-center justify-between rounded-full py-1.5 pr-1.5 pl-4"
       >
         <Link href="/" className="flex items-center gap-2 rounded-full">
-          <Image src="/vigil.svg" alt="" width={22} height={22} priority className="h-[22px] w-[22px]" />
-          <span className="text-[15px] font-semibold tracking-tight text-fg-strong">Vigil</span>
+          <Image src="/viggilan.svg" alt="" width={22} height={22} priority className="h-[22px] w-[22px]" />
+          <span className="text-[15px] font-semibold tracking-tight text-fg-strong">Viggilan</span>
         </Link>
 
         <div className="hidden items-center gap-0.5 md:flex">
@@ -45,7 +45,7 @@ export function Navbar() {
             href={GITHUB_URL}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Vigil on GitHub"
+            aria-label="Viggilan on GitHub"
             className="btn btn-ghost btn-icon btn-sm rounded-full"
           >
             <GitHubIcon className="h-[18px] w-[18px]" />

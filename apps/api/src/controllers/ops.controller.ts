@@ -18,8 +18,8 @@ import {
   upsertOpsService,
   type IntegrationProvider,
   type LogLevel,
-} from "@vigil/core";
-import { queueDocsSync, syncMonitoring } from "@vigil/worker/queue";
+} from "@viggilan/core";
+import { queueDocsSync, syncMonitoring } from "@viggilan/worker/queue";
 import { sendError } from "./sendError";
 
 // GET /api/ops/services — List all registered services for the active org

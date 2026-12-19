@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { getPlanUsage } from "@vigil/core";
+import { getPlanUsage } from "@viggilan/core";
 import { sendError } from "./sendError";
 
 // GET /api/usage — The workspace's plan, how much of it is used, and when the count resets. Never includes costs.

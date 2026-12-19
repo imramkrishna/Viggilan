@@ -10,7 +10,7 @@ import { useRedirectIfSignedIn } from "@/components/auth/useRedirectIfSignedIn";
 import { Field, TextInput } from "@/components/ui/form";
 import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 import { signInEmail } from "@/lib/api";
 
 export default function LoginPage() {
@@ -37,16 +37,16 @@ export default function LoginPage() {
   };
 
   if (checkingSession) {
-    return <VigilLoader variant="fullscreen" label="Checking session…" className="bg-ink" />;
+    return <ViggilanLoader variant="fullscreen" label="Checking session…" className="bg-ink" />;
   }
 
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Log in to your Vigil workspace."
+      subtitle="Log in to your Viggilan workspace."
       footer={
         <>
-          New to Vigil?{" "}
+          New to Viggilan?{" "}
           <Link href="/signup" className="font-medium text-fg-strong underline decoration-accent underline-offset-4">
             Create a workspace
           </Link>

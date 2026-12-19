@@ -1,13 +1,13 @@
 {
-  "name": "@vigil/api",
+  "name": "@viggilan/api",
   "scripts": {
     "dev": "tsx watch src/index.ts"
   },
   "dependencies": {
     "@langchain/langgraph": "^1.5.3",
-    "@vigil/core": "workspace:*",
-    "@vigil/graphs": "workspace:*",
-    "@vigil/worker": "workspace:*",
+    "@viggilan/core": "workspace:*",
+    "@viggilan/graphs": "workspace:*",
+    "@viggilan/worker": "workspace:*",
     "better-auth": "^1.7.14",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",

@@ -61,7 +61,7 @@ export async function fetchGitHubCodeDiff(params: {
     const status = (err as { status?: number }).status;
     if (status === 404 || status === 422) {
       throw new InvalidInputError(
-        `Commit not found in ${repo.owner}/${repo.repo}, or Vigil's GitHub access can't read it. Use SHAs from get_recent_deploys.`
+        `Commit not found in ${repo.owner}/${repo.repo}, or Viggilan's GitHub access can't read it. Use SHAs from get_recent_deploys.`
       );
     }
     throw err;

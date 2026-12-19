@@ -3,7 +3,7 @@
  * month (this month by default), for choosing the plans' limits (Spec 15, section 2.6).
  * Compare its total with OpenRouter's activity page: calls that time out aren't recorded but may be charged.
  */
-import { currentPeriod, getUsageReport, listOrgIds, pool, type UsageReport } from "@vigil/core";
+import { currentPeriod, getUsageReport, listOrgIds, pool, type UsageReport } from "@viggilan/core";
 
 /** The month named on the command line, or this month. */
 function periodFromArgs() {

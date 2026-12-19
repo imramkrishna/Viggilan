@@ -27,7 +27,7 @@ import { SeverityGuide } from "@/components/ui/SeverityGuide";
 import { SkeletonList } from "@/components/ui/SkeletonList";
 import { listIncidents, type EvaluationResult, type IncidentRow, type IncidentStatus } from "@/lib/api";
 import { formatDateTime, formatIncidentId, formatRelativeTime } from "@/lib/format";
-import type { Severity } from "@/types/vigil";
+import type { Severity } from "@/types/viggilan";
 
 type StatusFilter = "all" | "active" | "resolved";
 type SeverityFilter = "all" | Severity;
@@ -341,7 +341,7 @@ export function IncidentsView({ latest, onNewIncident, onOpenConversation, onInc
                 <EmptyState
                   icon={Siren}
                   title="No incidents yet"
-                  description="Declare an incident, or describe a failure in the chat, and Vigil will evaluate it."
+                  description="Declare an incident, or describe a failure in the chat, and Viggilan will evaluate it."
                   action={newIncidentButton}
                 />
               ) : visible.length === 0 ? (

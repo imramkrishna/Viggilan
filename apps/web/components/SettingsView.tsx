@@ -23,7 +23,7 @@ import { connectGitHubAccount, type AuthUser } from "@/lib/api";
 import { IntegrationsSettingsPanel } from "./ops/IntegrationsSettingsPanel";
 import { PlanUsagePanel } from "./PlanUsagePanel";
 
-import type { IntegrationProvider } from "@/types/vigil";
+import type { IntegrationProvider } from "@/types/viggilan";
 
 type Section = "profile" | "plan" | IntegrationProvider;
 
@@ -111,7 +111,7 @@ function ProfileSection({ user }: { user: AuthUser }) {
 
       <Card
         title="GitHub"
-        description="Lets Vigil read commits and diffs from your private repositories."
+        description="Lets Viggilan read commits and diffs from your private repositories."
         icon={GitHubIcon}
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

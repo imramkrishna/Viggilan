@@ -32,7 +32,7 @@ export function readChatUsage(message: BaseMessage) {
  * has no response to read, so it saves nothing; when the fallback then answers, its call is saved.
  */
 export class UsageRecorder extends BaseCallbackHandler {
-  name = "vigil_usage_recorder";
+  name = "viggilan_usage_recorder";
   orgId: string;
   threadId?: string;
   purpose: ChatPurpose;

@@ -29,7 +29,7 @@ import { Notice } from "@/components/ui/Notice";
 import { SkeletonList } from "@/components/ui/SkeletonList";
 import { deleteService, listServices, type ServiceRow } from "@/lib/api";
 import { parseRepoSlug } from "@/lib/github";
-import type { PlatformConfig } from "@/types/vigil";
+import type { PlatformConfig } from "@/types/viggilan";
 
 /** Where a service runs, for display. Null when its logs aren't set up. */
 function runtimeOf(config: PlatformConfig | null) {
@@ -333,7 +333,7 @@ export function ServicesView() {
             <EmptyState
               icon={Server}
               title="No services yet"
-              description="Add a service so Vigil can read its logs and the commits behind each deploy."
+              description="Add a service so Viggilan can read its logs and the commits behind each deploy."
               action={addButton}
             />
           ) : visible.length === 0 ? (

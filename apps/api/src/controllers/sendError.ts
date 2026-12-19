@@ -1,5 +1,5 @@
 import type { Response } from "express";
-import { InvalidInputError, PlanLimitError } from "@vigil/core";
+import { InvalidInputError, PlanLimitError } from "@viggilan/core";
 
 /** 400 for bad input, 402 when the workspace's plan doesn't allow it, 500 for anything else. */
 export function sendError(res: Response, error: unknown, fallback: string) {

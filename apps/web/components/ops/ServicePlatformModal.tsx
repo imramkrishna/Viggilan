@@ -37,7 +37,7 @@ import {
 } from "@/lib/api";
 import { parseRepoSlug } from "@/lib/github";
 import { isUsedUp } from "@/lib/usage";
-import type { DeploymentPlatform, IntegrationProvider, OrgIntegrationRow, PlatformConfig } from "@/types/vigil";
+import type { DeploymentPlatform, IntegrationProvider, OrgIntegrationRow, PlatformConfig } from "@/types/viggilan";
 
 const PLATFORMS = [
   { value: "cloud_run" as const, label: "Cloud Run", icon: Cloud },
@@ -397,7 +397,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
                     Detected <span className="font-mono text-emerald-300">{repoSlug}</span>
                   </>
                 ) : (
-                  "Lets Vigil read the commits behind each deploy."
+                  "Lets Viggilan read the commits behind each deploy."
                 )
               }
             >
@@ -423,7 +423,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
 
           <p className="text-[12.5px] leading-relaxed text-subtle">
             Keep runbooks in a <span className="font-mono text-fg-strong">docs/</span> folder in this
-            repo. Vigil indexes the .md files there and at the repo root (like README.md) for the
+            repo. Viggilan indexes the .md files there and at the repo root (like README.md) for the
             agent, and keeps them in sync with the branch.
           </p>
         </section>
@@ -432,7 +432,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
         <section className="space-y-4 border-t border-line pt-5">
           <div>
             <h3 className="text-[13.5px] font-semibold text-fg-strong">Logs</h3>
-            <p className="mt-0.5 text-[12.5px] text-subtle">Where Vigil reads this service&apos;s logs.</p>
+            <p className="mt-0.5 text-[12.5px] text-subtle">Where Viggilan reads this service&apos;s logs.</p>
           </div>
 
           <SegmentedControl
@@ -535,7 +535,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
                 Watch logs and open incidents automatically
               </span>
               <span className="mt-0.5 block text-[12.5px] leading-relaxed text-subtle">
-                Vigil checks this service&apos;s errors every minute. It opens an incident on a crash,
+                Viggilan checks this service&apos;s errors every minute. It opens an incident on a crash,
                 or on 10 or more errors within 5 minutes.
               </span>
               {usage && (

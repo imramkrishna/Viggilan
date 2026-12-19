@@ -9,7 +9,7 @@ import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl, type SegmentOption } from "@/components/ui/SegmentedControl";
 import { fetchServiceLogs, listDeploys, listServices, type DeployRow } from "@/lib/api";
 import { formatRelativeTime } from "@/lib/format";
-import type { Citation, LogLevel, ServiceLogEntry } from "@/types/vigil";
+import type { Citation, LogLevel, ServiceLogEntry } from "@/types/viggilan";
 
 type Tab = "all" | "sources" | "logs" | "deploys";
 type Range = "live" | "15m" | "1h" | "6h";
@@ -412,7 +412,7 @@ export function EvidenceDrawer({ citations, onClose }: EvidenceDrawerProps) {
               <EmptyState
                 icon={BookOpen}
                 title="No evidence yet"
-                description="Runbook excerpts, live logs and recent deploys appear here as Vigil investigates."
+                description="Runbook excerpts, live logs and recent deploys appear here as Viggilan investigates."
               />
             ))}
 

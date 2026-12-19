@@ -14,7 +14,7 @@ interface StatusInfo {
 export const STATUS_INFO: Record<IncidentStatus, StatusInfo> = {
   investigating: {
     label: "Investigating",
-    meaning: "Vigil is evaluating the failure.",
+    meaning: "Viggilan is evaluating the failure.",
     tone: "warning",
     icon: Search,
   },

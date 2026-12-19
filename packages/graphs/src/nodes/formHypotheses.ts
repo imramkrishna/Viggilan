@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { createTierModels } from "@vigil/core";
+import { createTierModels } from "@viggilan/core";
 import { FORM_HYPOTHESES_SYSTEM_PROMPT } from "../systemPrompts";
 import {
   CitationSchema,
   HypothesisSchema,
   SuggestedFixSchema,
-  type VigilStateType,
-  type VigilUpdateType,
+  type ViggilanStateType,
+  type ViggilanUpdateType,
 } from "../state";
 
 const EvaluationOutputSchema = z.object({
@@ -19,8 +19,8 @@ const EvaluationOutputSchema = z.object({
 });
 
 export async function formHypotheses(
-  state: VigilStateType
-): Promise<VigilUpdateType> {
+  state: ViggilanStateType
+): Promise<ViggilanUpdateType> {
   const { primary, fallback } = createTierModels("strong", {
     orgId: state.orgId,
     threadId: state.threadId,

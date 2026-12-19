@@ -55,8 +55,8 @@ export function Sidebar({
     <div className="flex h-full flex-col bg-sidebar">
       <div className="flex h-[60px] shrink-0 items-center justify-between px-3.5">
         <Link href="/" className="flex items-center gap-2 rounded-lg px-1.5 py-1 hover:bg-white/[0.04]">
-          <Image src="/vigil.svg" alt="" width={20} height={20} className="h-5 w-5" />
-          <span className="text-[14.5px] font-semibold tracking-[-0.015em] text-fg-strong">Vigil</span>
+          <Image src="/viggilan.svg" alt="" width={20} height={20} className="h-5 w-5" />
+          <span className="text-[14.5px] font-semibold tracking-[-0.015em] text-fg-strong">Viggilan</span>
         </Link>
         <button
           type="button"

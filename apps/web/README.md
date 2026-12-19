@@ -1,19 +1,19 @@
-# @vigil/web — Vigil Next.js Frontend Workspace
+# @viggilan/web — Viggilan Next.js Frontend Workspace
 
-`@vigil/web` is the Next.js 16 (App Router) frontend for **Vigil**, the Autonomous Engineering Operations & Incident Copilot.
+`@viggilan/web` is the Next.js 16 (App Router) frontend for **Viggilan**, the Autonomous Engineering Operations & Incident Copilot.
 
 ---
 
 ## Overview
 
-The web application provides a unified dark-mode operational workspace connecting engineers to Vigil's LangGraph workflows, hybrid runbook search, GitHub deployment tracing, and human-in-the-loop (HITL) approval gates.
+The web application provides a unified dark-mode operational workspace connecting engineers to Viggilan's LangGraph workflows, hybrid runbook search, GitHub deployment tracing, and human-in-the-loop (HITL) approval gates.
 
 ---
 
 ## Key Views & Components
 
 ### 1. Copilot Workspace (`components/chat/`)
-- **VigilCopilotChat** — Full-height conversational copilot supporting `Ask Copilot`, `Incident`, and `Postmortem` modes, active thread management, starter prompts, and automatic fallback to interactive demo responses when the backend is offline.
+- **ViggilanCopilotChat** — Full-height conversational copilot supporting `Ask Copilot`, `Incident`, and `Postmortem` modes, active thread management, starter prompts, and automatic fallback to interactive demo responses when the backend is offline.
 - **PromptComposer** — Floating command bar with mode switching, severity selection (`SEV-1`, `SEV-2`, `SEV-3`), slash-command chips (`/runbooks`, `/deploys`, `/live-logs`, `/web`), and direct `.pdf` runbook upload integration (`POST /api/docs/upload`).
 - **AgentTimelineTrace** — Collapsible execution trace displaying each step taken by the LangGraph agent.
 - **CitationCards** — Displays grounding verification status, confidence badges, and expandable source excerpts from indexed runbooks and telemetry.
@@ -33,4 +33,4 @@ The web application provides a unified dark-mode operational workspace connectin
 - **Authentication (`app/login/page.tsx` & `app/signup/page.tsx`)** — Better Auth email/password sign-in, workspace creation, and one-click **Continue with GitHub** OAuth flows.
 
 ### 4. API Client (`lib/api.ts`)
-- Centralized, strongly-typed fetch client communicating with `@vigil/api` (`NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:4000`) with session cookies enabled.
+- Centralized, strongly-typed fetch client communicating with `@viggilan/api` (`NEXT_PUBLIC_API_URL`, defaulting to `http://localhost:4000`) with session cookies enabled.

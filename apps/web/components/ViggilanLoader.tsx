@@ -3,7 +3,7 @@
 import { useId } from "react";
 import Image from "next/image";
 
-interface VigilLoaderProps {
+interface ViggilanLoaderProps {
   /**
    * - "fullscreen": full-viewport loader for route transitions and auth checks
    *   (pass the page background via className)
@@ -21,7 +21,7 @@ const MARK_SIZES = {
   sm: { box: "h-7 w-7", img: 14, stroke: 3 },
 };
 
-/** The Vigil logo inside a spinning warm ring. */
+/** The Viggilan logo inside a spinning warm ring. */
 function LogoMark({ size }: { size: keyof typeof MARK_SIZES }) {
   const gradientId = useId();
   const dims = MARK_SIZES[size];
@@ -53,18 +53,18 @@ function LogoMark({ size }: { size: keyof typeof MARK_SIZES }) {
         />
       </svg>
       <Image
-        src="/vigil.svg"
+        src="/viggilan.svg"
         alt=""
         width={dims.img}
         height={dims.img}
         priority={size === "lg"}
-        className="vigil-breathe relative object-contain"
+        className="viggilan-breathe relative object-contain"
       />
     </span>
   );
 }
 
-export function VigilLoader({ variant = "section", label, className = "" }: VigilLoaderProps) {
+export function ViggilanLoader({ variant = "section", label, className = "" }: ViggilanLoaderProps) {
   const a11y = {
     role: "status",
     "aria-live": "polite" as const,

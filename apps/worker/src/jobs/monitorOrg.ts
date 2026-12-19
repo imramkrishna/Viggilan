@@ -5,7 +5,7 @@ import {
   readErrorLines,
   type Incident,
   type MonitorSignal,
-} from "@vigil/core";
+} from "@viggilan/core";
 import { redisConnection as redis } from "../config/redis";
 import { detect } from "../monitor/detector";
 import { investigateQueue, stopMonitoring } from "../queues";
@@ -69,7 +69,7 @@ async function takeInvestigationSlot(orgId: string): Promise<boolean> {
  *
  * @example
  * investigationPrompt({ rule: "error_burst", serviceName: "checkout-api", lineCount: 37, … });
- * // → "Vigil detected 37 error lines for checkout-api between 2026-12-04T10:02:11.000Z and
+ * // → "Viggilan detected 37 error lines for checkout-api between 2026-12-04T10:02:11.000Z and
  * //    2026-12-04T10:06:58.000Z (rule: error burst). Find the cause."
  */
 function investigationPrompt(signal: MonitorSignal): string {
@@ -79,7 +79,7 @@ function investigationPrompt(signal: MonitorSignal): string {
       : `${signal.lineCount} error lines for ${signal.serviceName}`;
   const rule = signal.rule === "crash" ? "crash" : "error burst";
   return (
-    `Vigil detected ${what} between ${signal.firstAt.toISOString()} and ${signal.lastAt.toISOString()} ` +
+    `Viggilan detected ${what} between ${signal.firstAt.toISOString()} and ${signal.lastAt.toISOString()} ` +
     `(rule: ${rule}). Find the cause.`
   );
 }

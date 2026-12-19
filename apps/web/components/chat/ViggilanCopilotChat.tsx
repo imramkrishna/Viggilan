@@ -20,7 +20,7 @@ import { STATUS_INFO } from "@/components/ui/incidentStatus";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SEVERITY_INFO, SEVERITY_OPTIONS } from "@/components/ui/severity";
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 import {
   createChat,
   createIncident,
@@ -33,7 +33,7 @@ import {
 } from "@/lib/api";
 import { formatClockTime, formatIncidentId } from "@/lib/format";
 import { formatResetDate, isUsedUp } from "@/lib/usage";
-import type { ChatTurn, Citation, Severity } from "@/types/vigil";
+import type { ChatTurn, Citation, Severity } from "@/types/viggilan";
 import { AgentTimelineTrace } from "./AgentTimelineTrace";
 import { CitationCards } from "./CitationCards";
 import { EvidenceDrawer } from "./EvidenceDrawer";
@@ -116,7 +116,7 @@ function uniqueCitations(turns: ChatTurn[]): Citation[] {
 function errorMessage(err: unknown) {
   // fetch() rejects with a TypeError when the server can't be reached.
   if (err instanceof TypeError) {
-    return "Couldn't reach the Vigil API. Check that it's running and that you're signed in.";
+    return "Couldn't reach the Viggilan API. Check that it's running and that you're signed in.";
   }
   return err instanceof Error ? err.message : "The evaluation failed. Try again.";
 }
@@ -151,7 +151,7 @@ function HeaderButton({ icon: Icon, label, onClick, count = 0, pressed }: Header
   );
 }
 
-function VigilAvatar({ size }: { size: "sm" | "lg" }) {
+function ViggilanAvatar({ size }: { size: "sm" | "lg" }) {
   const large = size === "lg";
   return (
     <span
@@ -160,7 +160,7 @@ function VigilAvatar({ size }: { size: "sm" | "lg" }) {
       }`}
     >
       <Image
-        src="/vigil.svg"
+        src="/viggilan.svg"
         alt=""
         width={large ? 24 : 16}
         height={large ? 24 : 16}
@@ -184,7 +184,7 @@ function AssistantMessage({ turn }: { turn: ChatTurn }) {
   return (
     <article className="dash-rise flex items-start gap-3.5">
       <span className="mt-0.5 hidden sm:block">
-        <VigilAvatar size="sm" />
+        <ViggilanAvatar size="sm" />
       </span>
       <div className="min-w-0 flex-1">
         {turn.timeline?.length ? <AgentTimelineTrace timeline={turn.timeline} /> : null}
@@ -259,7 +259,7 @@ function SeverityNote({ severity }: { severity: Severity }) {
 
 interface ServicePickerProps {
   services: ServiceRow[];
-  /** The picked service's id, or "" to let Vigil work it out. */
+  /** The picked service's id, or "" to let Viggilan work it out. */
   value: string;
   onChange: (serviceId: string) => void;
 }
@@ -315,7 +315,7 @@ function IncidentBar({ incident, onChange, onError }: IncidentBarProps) {
   );
 }
 
-interface VigilCopilotChatProps {
+interface ViggilanCopilotChatProps {
   initialConversationId: string | null;
   initialTurns: ChatTurn[];
   loadingThread: boolean;
@@ -333,7 +333,7 @@ interface VigilCopilotChatProps {
 }
 
 /** The evaluation chat. Remount it (change its `key`) to switch conversations. */
-export function VigilCopilotChat({
+export function ViggilanCopilotChat({
   initialConversationId,
   initialTurns,
   loadingThread,
@@ -345,7 +345,7 @@ export function VigilCopilotChat({
   onOpenServices,
   onNewChat,
   onConversationSync,
-}: VigilCopilotChatProps) {
+}: ViggilanCopilotChatProps) {
   const [conversationId, setConversationId] = useState(initialConversationId);
   const [turns, setTurns] = useState(initialTurns);
   const [severity, setSeverity] = useState<Severity>("SEV-1");
@@ -470,7 +470,7 @@ export function VigilCopilotChat({
         <header className="flex h-[54px] shrink-0 items-center justify-between gap-2 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2">
             {sidebarToggle}
-            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-fg-strong">Vigil</span>
+            <span className="text-[14.5px] font-semibold tracking-[-0.01em] text-fg-strong">Viggilan</span>
           </div>
 
           <div className="flex items-center gap-1">
@@ -493,14 +493,14 @@ export function VigilCopilotChat({
 
         {loadingThread ? (
           <main className="flex flex-1 items-center justify-center">
-            <VigilLoader variant="section" label="Loading evaluation…" />
+            <ViggilanLoader variant="section" label="Loading evaluation…" />
           </main>
         ) : isEmpty ? (
           <main className="dash-scroll flex flex-1 flex-col items-center justify-center overflow-y-auto px-4 pb-16 sm:px-6">
             <div className="dash-fade w-full max-w-[740px]">
               <div className="mb-8 flex flex-col items-center text-center">
                 <span className="mb-4">
-                  <VigilAvatar size="lg" />
+                  <ViggilanAvatar size="lg" />
                 </span>
                 <h1 className="text-[25px] font-semibold tracking-[-0.025em] text-fg-strong sm:text-[30px]">
                   What deployment failure are we evaluating?
@@ -528,7 +528,7 @@ export function VigilCopilotChat({
                   )
                 )}
                 {isGenerating && (
-                  <VigilLoader
+                  <ViggilanLoader
                     variant="inline"
                     label="Checking deploys, live logs and runbooks…"
                     className="dash-fade py-1"

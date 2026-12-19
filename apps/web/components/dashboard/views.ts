@@ -15,18 +15,18 @@ export const VIEWS: Record<Exclude<TabId, "ask">, ViewInfo> = {
   history: { title: "History", description: "Your past evaluations, newest first.", icon: History },
   incident: {
     title: "Incidents",
-    description: "Every failure Vigil has evaluated, by severity and status.",
+    description: "Every failure Viggilan has evaluated, by severity and status.",
     icon: Siren,
     wide: true,
   },
   services: {
     title: "Services",
-    description: "Where each service's logs and code live. Vigil reads them when it evaluates a failure.",
+    description: "Where each service's logs and code live. Viggilan reads them when it evaluates a failure.",
     icon: Server,
   },
   ops: {
     title: "Runbooks",
-    description: "PDF runbooks Vigil searches when it evaluates a failure.",
+    description: "PDF runbooks Viggilan searches when it evaluates a failure.",
     icon: BookOpen,
   },
   settings: { title: "Settings", description: "Your profile and connected accounts.", icon: Settings },

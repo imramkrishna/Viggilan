@@ -7,7 +7,7 @@
 
 ## 1. Problem
 
-Vigil will charge a monthly price per workspace, based on the number of monitored services, with a set number of AI investigations included. Three things are missing:
+Viggilan will charge a monthly price per workspace, based on the number of monitored services, with a set number of AI investigations included. Three things are missing:
 
 - **Nobody knows what an investigation costs.** The README describes a cost ledger (`model_usage`) and a monthly budget (`tenant_budgets`), but migration `0005_v1_drop_unused_tables.sql` dropped both tables and the code that used them is gone. `createTierModels` still accepts `orgId`, `threadId` and `node`, and ignores them.
 - **Most AI use has no limit.** Automatic investigations are capped at 5 per workspace per hour (`apps/worker/src/jobs/monitorOrg.ts`). That still allows about 3,600 a month. `POST /api/incidents` has no cap.
@@ -46,11 +46,11 @@ Each question runs the whole graph again, so follow-ups cost real money. An inci
 
 ### 2.3 What happens at the limit
 
-**Monitoring never stops because of the investigation limit.** Vigil keeps reading logs, opening incidents and updating their timelines. Only the AI part pauses.
+**Monitoring never stops because of the investigation limit.** Viggilan keeps reading logs, opening incidents and updating their timelines. Only the AI part pauses.
 
 | Limit reached | What the user sees |
 | :--- | :--- |
-| Investigations, automatic incident | The incident opens as usual. Its timeline gets an `investigation_skipped` event, and its chat gets a message: "Vigil opened this incident but didn't investigate it. This workspace has used all 10 investigations for December. The count resets on 1 January (UTC)." |
+| Investigations, automatic incident | The incident opens as usual. Its timeline gets an `investigation_skipped` event, and its chat gets a message: "Viggilan opened this incident but didn't investigate it. This workspace has used all 10 investigations for December. The count resets on 1 January (UTC)." |
 | Investigations, started by a person | `402` with the same explanation. No incident is created. |
 | 10 runs on one incident | `402`: "This incident has used its 10 AI runs. Start a new evaluation to continue." |
 | Monitored services | `402` when turning monitoring on for one more service: "The Free plan monitors 1 service. Turn off monitoring for another service first." The service isn't saved. |
@@ -59,7 +59,7 @@ Follow-up questions on an incident that already counted keep working after the m
 
 ### 2.4 Recording every AI call
 
-OpenRouter returns the exact cost of each call in `usage.cost`, with no extra request parameter ([usage accounting docs](https://openrouter.ai/docs/use-cases/usage-accounting)). The installed `@langchain/openai` 1.8.0 keeps that object in `response_metadata.usage`. **Vigil stores that number and keeps no price table of its own**, so a price change or a fallback to another model can't make the ledger wrong.
+OpenRouter returns the exact cost of each call in `usage.cost`, with no extra request parameter ([usage accounting docs](https://openrouter.ai/docs/use-cases/usage-accounting)). The installed `@langchain/openai` 1.8.0 keeps that object in `response_metadata.usage`. **Viggilan stores that number and keeps no price table of its own**, so a price change or a fallback to another model can't make the ledger wrong.
 
 | Source | How it's recorded |
 | :--- | :--- |
@@ -195,7 +195,7 @@ The chat, the New incident dialog and the service dialog already show the API's 
 | Component | Change |
 | :--- | :--- |
 | `SettingsView.tsx` | A **Plan & usage** section: plan name, one bar for each limit, and the reset date. A bar turns amber at 80% and red at 100%. |
-| `chat/VigilCopilotChat.tsx` | With no investigations left, a new chat shows a notice and its composer is disabled. Otherwise the refused question would leave an empty chat in the sidebar. Chats with an incident stay usable. |
+| `chat/ViggilanCopilotChat.tsx` | With no investigations left, a new chat shows a notice and its composer is disabled. Otherwise the refused question would leave an empty chat in the sidebar. Chats with an incident stay usable. |
 | `ops/ServicePlatformModal.tsx` | The monitoring toggle shows "1 of 1 monitored services used". It's disabled at the limit, unless this service is already monitored. |
 
 ### 3.6 Setup and docs

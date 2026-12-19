@@ -13,7 +13,7 @@ import {
   listRepoMarkdownFiles,
   markDocumentFailed,
   replaceDocumentChunks,
-} from "@vigil/core";
+} from "@viggilan/core";
 import { queueDocsSync } from "../queues";
 
 /** The 15-minute run: queues a docs sync for every service with a repo, in every org. */

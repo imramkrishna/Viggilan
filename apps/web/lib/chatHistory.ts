@@ -12,7 +12,7 @@ import {
   type IncidentRow,
 } from "./api";
 import { formatClockTime } from "./format";
-import type { ChatTurn } from "../types/vigil";
+import type { ChatTurn } from "../types/viggilan";
 
 /** A saved conversation, shared by the sidebar and the history view. */
 export interface ChatThread {

@@ -10,7 +10,7 @@ import { useRedirectIfSignedIn } from "@/components/auth/useRedirectIfSignedIn";
 import { Field, TextInput } from "@/components/ui/form";
 import { Notice } from "@/components/ui/Notice";
 import { PasswordInput } from "@/components/ui/PasswordInput";
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 import { signUpEmail } from "@/lib/api";
 
 export default function SignupPage() {
@@ -38,7 +38,7 @@ export default function SignupPage() {
   };
 
   if (checkingSession) {
-    return <VigilLoader variant="fullscreen" label="Checking session…" className="bg-ink" />;
+    return <ViggilanLoader variant="fullscreen" label="Checking session…" className="bg-ink" />;
   }
 
   return (

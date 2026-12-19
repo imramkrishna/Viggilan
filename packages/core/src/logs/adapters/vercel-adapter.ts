@@ -1,12 +1,12 @@
 /**
  * Vercel adapter: reads the runtime logs of a Vercel project's latest production deployment,
- * authenticated with a customer's access token. Vigil stores two things per connection: the
+ * authenticated with a customer's access token. Viggilan stores two things per connection: the
  * project ID and the access token. Everything else is looked up from those.
  *
  * Reading logs (queryVercelLogs) takes three steps:
  *   1. getLatestDeploymentId()  finds the project's newest production deployment.
  *   2. streamRuntimeLogs()      listens to that deployment's runtime-log stream for a few seconds.
- *   3. toLogEntry()             turns each of Vercel's logs into Vigil's LogEntry.
+ *   3. toLogEntry()             turns each of Vercel's logs into Viggilan's LogEntry.
  *
  * The other exports are used outside that path:
  *   - queryVercelErrorLines()  the log monitor's read: error lines of one project.
@@ -31,7 +31,7 @@ const MAX_STREAM_LINES = 1_000;
 
 export type VercelTarget = Extract<PlatformConfig, { platform: "vercel" }>;
 
-/** A log as the runtime-logs stream returns it, with only the fields Vigil reads. */
+/** A log as the runtime-logs stream returns it, with only the fields Viggilan reads. */
 interface VercelLog {
   rowId?: string;
   timestampInMs?: number;

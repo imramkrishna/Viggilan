@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import type { Severity, SuggestedFix } from "@/types/vigil";
+import type { Severity, SuggestedFix } from "@/types/viggilan";
 
 const TONES = {
   neutral: "bg-white/[0.06] text-muted",

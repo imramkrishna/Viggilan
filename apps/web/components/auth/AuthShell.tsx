@@ -17,7 +17,7 @@ export function AuthShell({ title, subtitle, footer, children }: AuthShellProps)
       <AuroraBackground />
       <main className="relative mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center px-4 pt-28 pb-12">
         <div className="glass rounded-2xl p-7 sm:p-8">
-          <Image src="/vigil.svg" alt="" width={32} height={32} className="h-8 w-8" />
+          <Image src="/viggilan.svg" alt="" width={32} height={32} className="h-8 w-8" />
           <h1 className="mt-5 text-[24px] font-semibold tracking-[-0.025em] text-fg-strong">
             {title}
           </h1>

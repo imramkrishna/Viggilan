@@ -11,7 +11,7 @@ import type {
   ServiceRegistrationPayload,
   Severity,
   SuggestedFix,
-} from "../types/vigil";
+} from "../types/viggilan";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
@@ -64,7 +64,7 @@ export interface ServiceRow {
   integrationId: string | null;
   /** Null for services saved before logs were set up. */
   platformConfig: PlatformConfig | null;
-  /** Vigil watches its logs and opens incidents automatically. */
+  /** Viggilan watches its logs and opens incidents automatically. */
   monitoringEnabled: boolean;
 }
 

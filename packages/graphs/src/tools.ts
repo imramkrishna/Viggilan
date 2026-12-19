@@ -9,7 +9,7 @@ import {
   LOG_LEVELS,
   queryServiceLogs,
   type LogEntry,
-} from "@vigil/core";
+} from "@viggilan/core";
 import type { RetrievedChunk } from "./state";
 
 type Row = Record<string, unknown>;
@@ -41,7 +41,7 @@ const commitSha = z.string().regex(/^[0-9a-f]{7,40}$/i, "A commit SHA: 7–40 he
  * its own tenant's data. Everything the tools find is also saved in `collected`
  * so the graph can keep it in state for citations.
  */
-export function createVigilTools(orgId: string) {
+export function createViggilanTools(orgId: string) {
   const collected = {
     chunks: [] as RetrievedChunk[],
     services: [] as Row[],

@@ -1,4 +1,4 @@
-export const AGENT_SYSTEM_PROMPT = `You are Vigil's evidence-gathering agent for deployment failure evaluation.
+export const AGENT_SYSTEM_PROMPT = `You are Viggilan's evidence-gathering agent for deployment failure evaluation.
 
 Use your tools to collect the evidence needed to diagnose the deployment failure or production symptom. You do NOT write the final evaluation — another step does that from what you collect.
 
@@ -19,7 +19,7 @@ Guidelines:
 - Do not repeat a call you already made with the same arguments.
 - When you have enough evidence (or nothing more can be found), reply with a short sentence and NO tool calls.`;
 
-export const FORM_HYPOTHESES_SYSTEM_PROMPT = `You are Vigil, a Principal SRE Deployment Failure Evaluator.
+export const FORM_HYPOTHESES_SYSTEM_PROMPT = `You are Viggilan, a Principal SRE Deployment Failure Evaluator.
 
 Analyze the reported deployment failure or symptom using ONLY the collected evidence:
 - "retrievedChunks": indexed runbooks and architecture docs

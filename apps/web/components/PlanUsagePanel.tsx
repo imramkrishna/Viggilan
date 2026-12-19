@@ -93,7 +93,7 @@ export function PlanUsagePanel() {
           <UsageBar
             label="Monitored services"
             count={usage.monitoredServices}
-            hint="Services whose logs Vigil watches to open incidents automatically."
+            hint="Services whose logs Viggilan watches to open incidents automatically."
           />
         </div>
       )}

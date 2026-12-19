@@ -7,8 +7,8 @@ import {
   listOpsServices,
   PlanLimitError,
   type Incident,
-} from "@vigil/core";
-import { runInvestigation } from "@vigil/graphs";
+} from "@viggilan/core";
+import { runInvestigation } from "@viggilan/graphs";
 import type { InvestigateJobData } from "../queues/types";
 
 /** Investigates an automatic incident and saves the answer in its chat (Spec 14, section 2.7). */
@@ -42,7 +42,7 @@ export async function investigateIncident({ orgId, incidentId, prompt }: Investi
   await addIncidentEvent(incident, "investigation_finished");
 }
 
-/** The plan is used up: the incident stays open and monitored, and its chat says why Vigil didn't investigate. */
+/** The plan is used up: the incident stays open and monitored, and its chat says why Viggilan didn't investigate. */
 async function skipInvestigation(incident: Incident, conversationId: string, reason: string) {
   console.log(`[Investigate] Skipped incident ${incident.id}: ${reason}`);
   await addIncidentEvent(incident, "investigation_skipped", { reason });
@@ -51,6 +51,6 @@ async function skipInvestigation(incident: Incident, conversationId: string, rea
     conversationId,
     role: "assistant",
     mode: "incident",
-    content: `Vigil opened this incident but didn't investigate it. ${reason}`,
+    content: `Viggilan opened this incident but didn't investigate it. ${reason}`,
   });
 }

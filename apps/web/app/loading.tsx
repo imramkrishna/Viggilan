@@ -1,5 +1,5 @@
-import { VigilLoader } from "@/components/VigilLoader";
+import { ViggilanLoader } from "@/components/ViggilanLoader";
 
 export default function Loading() {
-  return <VigilLoader variant="fullscreen" label="Loading Vigil…" className="bg-ink" />;
+  return <ViggilanLoader variant="fullscreen" label="Loading Viggilan…" className="bg-ink" />;
 }

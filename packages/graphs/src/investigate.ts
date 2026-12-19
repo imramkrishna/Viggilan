@@ -4,8 +4,8 @@ import {
   startInvestigationRun,
   updateIncidentStatus,
   type Incident,
-} from "@vigil/core";
-import { getVigilGraph } from "./graph";
+} from "@viggilan/core";
+import { getViggilanGraph } from "./graph";
 
 const FALLBACK_ANSWER =
   "Evaluation completed. Review the ranked root-cause hypotheses and suggested fixes below.";
@@ -43,7 +43,7 @@ export async function runInvestigation(params: InvestigationParams) {
 
 async function investigate(params: InvestigationParams) {
   const { incident, threadId } = params;
-  const graph = await getVigilGraph();
+  const graph = await getViggilanGraph();
   const state = await graph.invoke(
     {
       orgId: incident.orgId,

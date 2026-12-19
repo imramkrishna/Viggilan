@@ -27,7 +27,7 @@ export interface MonitorSignal {
   windowMinutes: number;
   firstAt: Date;
   lastAt: Date;
-  /** For crashes: Vigil's own label, such as "out of memory". */
+  /** For crashes: Viggilan's own label, such as "out of memory". */
   crashLabel?: string;
 }
 

@@ -1,10 +1,10 @@
-import { createTierModels } from "@vigil/core";
+import { createTierModels } from "@viggilan/core";
 import { AGENT_SYSTEM_PROMPT } from "../systemPrompts";
-import { createVigilTools } from "../tools";
-import type { VigilStateType, VigilUpdateType } from "../state";
+import { createViggilanTools } from "../tools";
+import type { ViggilanStateType, ViggilanUpdateType } from "../state";
 
 /** Which service to investigate, or the registered ones to choose from. */
-function serviceLine({ serviceName, knownServices }: VigilStateType): string | null {
+function serviceLine({ serviceName, knownServices }: ViggilanStateType): string | null {
   if (serviceName) return `Service: ${serviceName}`;
   if (knownServices.length > 0) return `Registered services: ${knownServices.join(", ")}`;
   return null;
@@ -14,8 +14,8 @@ function serviceLine({ serviceName, knownServices }: VigilStateType): string | n
  * Decides which tools (if any) to call next. When it calls none, the graph
  * moves on to failure evaluation and fix generation with the evidence gathered.
  */
-export async function agent(state: VigilStateType): Promise<VigilUpdateType> {
-  const { tools } = createVigilTools(state.orgId);
+export async function agent(state: ViggilanStateType): Promise<ViggilanUpdateType> {
+  const { tools } = createViggilanTools(state.orgId);
   const { primary, fallback } = createTierModels("fast", {
     orgId: state.orgId,
     threadId: state.threadId,

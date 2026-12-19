@@ -6,7 +6,7 @@ export default defineConfig({
       "apps/{api,worker}/**/*.test.ts",
     ],
     env: {
-      DATABASE_URL: "postgresql://vigil:vigil@localhost:5432/vigil_test",
+      DATABASE_URL: "postgresql://viggilan:viggilan@localhost:5432/viggilan_test",
       REDIS_CONNECTION_URL: "redis://localhost:6379/15",
     },
   },

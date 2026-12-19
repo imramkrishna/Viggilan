@@ -9,7 +9,7 @@ import {
   listConversations,
   updateConversationTitle,
   type ChatMode,
-} from "@vigil/core";
+} from "@viggilan/core";
 
 // GET /api/chats — List all conversations for the authenticated user in the active org
 export async function listChatsController(req: Request, res: Response) {

@@ -7,12 +7,12 @@ import {
   type LogEntry,
   type MonitoredService,
   type MonitorSignal,
-} from "@vigil/core";
+} from "@viggilan/core";
 
 /** The error-burst rule fires at this many error lines within the window. */
 const BURST_THRESHOLD = 10;
 
-/** Crash messages Vigil recognizes. Titles and prompts use the label, never the log text. */
+/** Crash messages Viggilan recognizes. Titles and prompts use the label, never the log text. */
 const CRASH_SIGNATURES = [
   { label: "out of memory", pattern: /Memory limit of .+ exceeded|OutOfMemoryError|JavaScript heap out of memory/i },
   { label: "container exited", pattern: /Container called exit/i },
@@ -75,7 +75,7 @@ function isAfter(line: LogEntry, time: Date | null): boolean {
 }
 
 /**
- * Vigil's label for a crash line, or undefined if the line isn't one.
+ * Viggilan's label for a crash line, or undefined if the line isn't one.
  *
  * @example
  * crashLabelOf({ level: "error", message: "Memory limit of 512 MiB exceeded with 530 MiB used.", … }); // → "out of memory"

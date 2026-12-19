@@ -1,13 +1,13 @@
 {
-  "name": "vigil",
+  "name": "viggilan",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "pnpm --parallel -r run dev",
     "test": "vitest run",
-    "db:generate": "pnpm --filter @vigil/core db:generate",
-    "db:migrate": "pnpm --filter @vigil/core db:migrate",
-    "usage:report": "pnpm --filter @vigil/worker usage:report"
+    "db:generate": "pnpm --filter @viggilan/core db:generate",
+    "db:migrate": "pnpm --filter @viggilan/core db:migrate",
+    "usage:report": "pnpm --filter @viggilan/worker usage:report"
   },
   "devDependencies": {
     "vitest": "^5.1.2"

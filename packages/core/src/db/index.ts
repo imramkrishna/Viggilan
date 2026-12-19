@@ -13,7 +13,7 @@ if (!process.env.DATABASE_URL) {
 }
 
 const connectionString =
-  process.env.DATABASE_URL ?? "postgresql://vigil:vigil@localhost:5432/vigil";
+  process.env.DATABASE_URL ?? "postgresql://viggilan:viggilan@localhost:5432/viggilan";
 
 export const pool = new Pool({
   connectionString,

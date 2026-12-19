@@ -1,6 +1,6 @@
 /**
  * Cloudflare Workers adapter: reads a Worker's logs from Workers Logs (Cloudflare's observability
- * data), authenticated with an API token. Vigil stores the account ID (public metadata) and the
+ * data), authenticated with an API token. Viggilan stores the account ID (public metadata) and the
  * API token (encrypted). A service stores the Worker's script name (in `projectId`).
  *
  * Cloudflare keeps Worker logs only when Workers Logs is on for the Worker
@@ -8,7 +8,7 @@
  * The token needs the account-level "Workers Observability" permission.
  *
  * Reading logs takes two steps: runQuery() asks the telemetry query endpoint for events in the
- * window, and toLogEntry() turns each event into Vigil's LogEntry.
+ * window, and toLogEntry() turns each event into Viggilan's LogEntry.
  */
 import { randomUUID } from "node:crypto";
 import type { PlatformConfig } from "../../db";
@@ -24,7 +24,7 @@ const SCRIPT_NAME_PATTERN = /^[A-Za-z0-9._-]{1,63}$/;
 
 export type CloudflareTarget = Extract<PlatformConfig, { platform: "cloudflare_worker" }>;
 
-/** An event from the telemetry query, with only the fields Vigil reads. */
+/** An event from the telemetry query, with only the fields Viggilan reads. */
 interface TelemetryEvent {
   timestamp?: number;
   source?: unknown;
@@ -147,7 +147,7 @@ async function runQuery(
       Accept: "application/json",
     },
     body: JSON.stringify({
-      queryId: `vigil-${randomUUID()}`,
+      queryId: `viggilan-${randomUUID()}`,
       view: "events",
       limit,
       timeframe: { from: start.getTime(), to: end.getTime() },

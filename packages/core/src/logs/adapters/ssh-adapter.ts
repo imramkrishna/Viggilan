@@ -9,12 +9,12 @@
  *
  * Safety, since this runs commands on a customer's server:
  *   - Only two fixed command templates run. The unit and path are checked against strict
- *     patterns before they reach the remote shell; times are formatted by Vigil; the keyword is
+ *     patterns before they reach the remote shell; times are formatted by Viggilan; the keyword is
  *     never sent to the server (lines are filtered here).
  *   - The server's host key is recorded when the connection is saved and then enforced, so a
  *     changed key (or a man in the middle) fails instead of being trusted.
  *   - Hosts that resolve to private, loopback or link-local addresses are refused, so this can't
- *     be pointed at Vigil's own network or a cloud metadata service.
+ *     be pointed at Viggilan's own network or a cloud metadata service.
  *   - The key is written to a private temp directory (mode 0600) for each call and deleted after.
  *   - Customers should use a dedicated user: in the `systemd-journal` group (and able to read the
  *     log files), with no sudo.
@@ -91,8 +91,8 @@ export async function querySshErrorLines(connection: Connection, target: VpsTarg
 /** "Test" on a saved connection: the key logs in and the host key matches. */
 export async function checkSshConnection(connection: Connection): Promise<string> {
   const host = hostOf(connection);
-  const out = await runRemote(host, "echo vigil-ok");
-  if (!out.includes("vigil-ok")) throw new InvalidInputError("The server accepted the login but didn't run the test command.");
+  const out = await runRemote(host, "echo viggilan-ok");
+  if (!out.includes("viggilan-ok")) throw new InvalidInputError("The server accepted the login but didn't run the test command.");
   return `${host.username}@${host.host}:${host.port}`;
 }
 
@@ -100,17 +100,17 @@ export async function checkSshConnection(connection: Connection): Promise<string
 export async function checkSshTarget(connection: Connection, target: VpsTarget): Promise<string> {
   const host = hostOf(connection);
   if (isFilePath(target.projectId)) {
-    const out = await runRemote(host, `test -r '${target.projectId}' && echo vigil-ok`).catch(() => "");
-    if (!out.includes("vigil-ok")) {
+    const out = await runRemote(host, `test -r '${target.projectId}' && echo viggilan-ok`).catch(() => "");
+    if (!out.includes("viggilan-ok")) {
       throw new InvalidInputError(`The file ${target.projectId} doesn't exist or this user can't read it.`);
     }
     return `Log file ${target.projectId}`;
   }
   const out = await runRemote(
     host,
-    `systemctl cat '${target.projectId}' >/dev/null 2>&1 || { echo VIGIL_NO_UNIT; exit 0; }; journalctl -u '${target.projectId}' -n 1 --no-pager 2>&1`
+    `systemctl cat '${target.projectId}' >/dev/null 2>&1 || { echo VIGGILAN_NO_UNIT; exit 0; }; journalctl -u '${target.projectId}' -n 1 --no-pager 2>&1`
   );
-  if (out.includes("VIGIL_NO_UNIT")) {
+  if (out.includes("VIGGILAN_NO_UNIT")) {
     throw new InvalidInputError(`No systemd unit "${target.projectId}" found on the server.`);
   }
   if (/not seeing messages|Permission denied|No journal files/i.test(out)) {
@@ -207,7 +207,7 @@ function hostOf(connection: Connection): SshHost {
 /** Runs one command on the server and returns its output. */
 async function runRemote(server: SshHost, command: string): Promise<string> {
   await assertPublicHost(server.host);
-  const dir = await mkdtemp(join(tmpdir(), "vigil-ssh-"));
+  const dir = await mkdtemp(join(tmpdir(), "viggilan-ssh-"));
   try {
     const keyPath = join(dir, "key");
     const knownHostsPath = join(dir, "known_hosts");
@@ -255,10 +255,10 @@ function exec(file: string, args: string[]): Promise<string> {
 function explainSshError(message: string): string {
   if (/Permission denied/i.test(message)) return "The server rejected the SSH key. Check the username and that the matching public key is in ~/.ssh/authorized_keys.";
   if (/Host key verification failed|REMOTE HOST IDENTIFICATION/i.test(message)) return "The server's host key changed from the one saved. If you rebuilt the server, edit the connection to re-pin it.";
-  if (/timed out|Connection timed out/i.test(message)) return "The connection to the server timed out. Check the host, port and that its firewall allows Vigil.";
+  if (/timed out|Connection timed out/i.test(message)) return "The connection to the server timed out. Check the host, port and that its firewall allows Viggilan.";
   if (/refused/i.test(message)) return "The server refused the connection. Check the port and that SSH is running.";
   if (/Could not resolve|Name or service not known/i.test(message)) return "The hostname couldn't be resolved.";
-  if (/ENOENT/.test(message)) return "The ssh program isn't installed on the Vigil server.";
+  if (/ENOENT/.test(message)) return "The ssh program isn't installed on the Viggilan server.";
   if (/journalctl.*(not found|Permission)|not seeing messages|No journal files/i.test(message)) {
     return "This user can't read the journal. Add it to the systemd-journal group: sudo usermod -aG systemd-journal <user>.";
   }
@@ -305,11 +305,11 @@ function normalizeKey(secret: string): string {
 
 /** Refuses hosts that resolve to loopback, private, or link-local addresses. */
 async function assertPublicHost(host: string): Promise<void> {
-  if (process.env.VIGIL_ALLOW_PRIVATE_SSH === "true") return;
+  if (process.env.VIGGILAN_ALLOW_PRIVATE_SSH === "true") return;
   const addresses = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
   if (addresses.length === 0) throw new InvalidInputError(`The hostname "${host}" couldn't be resolved.`);
   if (addresses.some(isPrivateAddress)) {
-    throw new InvalidInputError("That address is private or internal. Vigil can only connect to public servers.");
+    throw new InvalidInputError("That address is private or internal. Viggilan can only connect to public servers.");
   }
 }
 

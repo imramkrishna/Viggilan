@@ -5,7 +5,7 @@ import {
   markDocumentIndexed,
   processPdf,
   saveDocumentChunks,
-} from "@vigil/core";
+} from "@viggilan/core";
 
 export type IngestDocumentParams = {
   documentUrl: string;

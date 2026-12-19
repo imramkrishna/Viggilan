@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 
 /**
- * Static mock of an evaluation in the Vigil console, shown on the landing page.
+ * Static mock of an evaluation in the Viggilan console, shown on the landing page.
  * The data is illustrative and labelled as such below the window.
  */
 
@@ -63,7 +63,7 @@ export function ProductPreview() {
 
             <div className="flex gap-3">
               <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-line bg-white/[0.04]">
-                <Image src="/vigil.svg" alt="" width={16} height={16} className="h-4 w-4" />
+                <Image src="/viggilan.svg" alt="" width={16} height={16} className="h-4 w-4" />
               </span>
               <div className="min-w-0 space-y-3">
                 <ol className="space-y-1.5">
@@ -148,7 +148,7 @@ export function ProductPreview() {
       </div>
 
       <figcaption className="mt-3 text-center text-[12px] text-subtle">
-        Illustrative example of a Vigil evaluation
+        Illustrative example of a Viggilan evaluation
       </figcaption>
     </figure>
   );
