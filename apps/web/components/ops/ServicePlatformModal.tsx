@@ -27,6 +27,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Notice } from "@/components/ui/Notice";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import {
+  getMe,
   getUsage,
   listIntegrations,
   registerService,
@@ -36,6 +37,7 @@ import {
   type ServiceRow,
 } from "@/lib/api";
 import { parseRepoSlug } from "@/lib/github";
+import { explainLogError, PLATFORM_CHECKLIST } from "@/lib/serviceHelp";
 import { isUsedUp } from "@/lib/usage";
 import type { DeploymentPlatform, IntegrationProvider, OrgIntegrationRow, PlatformConfig } from "@/types/viggilan";
 
@@ -211,7 +213,11 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
   const [integrations, setIntegrations] = useState<OrgIntegrationRow[]>([]);
   const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState<ConnectionTestResult | null>(null);
+  /** The last connection test and the exact settings it ran against. */
+  const [tested, setTested] = useState<{ key: string; result: ConnectionTestResult } | null>(null);
+  /** Settings the user chose to save even though their connection test failed. */
+  const [confirmedKey, setConfirmedKey] = useState<string | null>(null);
+  const [githubConnected, setGithubConnected] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
@@ -222,6 +228,9 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
     // Without usage, the toggle works as before and the API still enforces the plan's limit.
     getUsage()
       .then(setUsage)
+      .catch(() => {});
+    getMe()
+      .then((me) => setGithubConnected(Boolean(me?.githubConnected)))
       .catch(() => {});
   }, []);
 
@@ -254,7 +263,6 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
       setIntegrationId(saved?.platform === next ? (service?.integrationId ?? "") : "");
       setConfig(saved?.platform === next ? toConfigFields(saved) : EMPTY_CONFIG);
     }
-    setTestResult(null);
   };
 
   /** The current platform's filled-in fields. */
@@ -272,22 +280,30 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
     return filled;
   };
 
-  const testConnection = async () => {
+  /** Changes whenever anything a connection test depends on changes, which makes an old result stale. */
+  const currentKey = JSON.stringify([platform, effectiveIntegrationId, platformConfig()]);
+  const testResult = tested?.key === currentKey ? tested.result : null;
+  const verified = testResult?.ok === true;
+  const unverifiedConfirmed = confirmedKey === currentKey;
+  const failureHint = testResult && !testResult.ok ? explainLogError(platform, testResult.message) : null;
+
+  const runTest = async (): Promise<boolean> => {
+    const key = currentKey;
     setTesting(true);
-    setTestResult(null);
     try {
-      setTestResult(
-        await testServiceLogs({
-          platform,
-          integrationId: effectiveIntegrationId || null,
-          platformConfig: platformConfig(),
-        })
-      );
-    } catch (err) {
-      setTestResult({
-        ok: false,
-        message: err instanceof Error ? err.message : "Connection test failed.",
+      const result = await testServiceLogs({
+        platform,
+        integrationId: effectiveIntegrationId || null,
+        platformConfig: platformConfig(),
       });
+      setTested({ key, result });
+      return result.ok;
+    } catch (err) {
+      setTested({
+        key,
+        result: { ok: false, message: err instanceof Error ? err.message : "Connection test failed." },
+      });
+      return false;
     } finally {
       setTesting(false);
     }
@@ -295,8 +311,18 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
 
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
-    setSaving(true);
     setSaveError(null);
+
+    // Monitoring a service whose logs can't be read just goes quiet, so check first.
+    if (monitoringOn && !verified && !unverifiedConfirmed) {
+      const ok = await runTest();
+      if (!ok) {
+        setConfirmedKey(currentKey);
+        return;
+      }
+    }
+
+    setSaving(true);
     try {
       await registerService({
         name: name.trim(),
@@ -339,15 +365,23 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
           <button type="button" onClick={onClose} className="btn btn-ghost">
             Cancel
           </button>
-          <button type="submit" disabled={saving || !name.trim()} className="btn btn-primary">
-            {saving ? (
+          <button type="submit" disabled={saving || testing || !name.trim()} className="btn btn-primary">
+            {saving || testing ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : service ? (
               <Check className="h-4 w-4" />
             ) : (
               <Plus className="h-4 w-4" />
             )}
-            {saving ? "Saving…" : service ? "Save changes" : "Add service"}
+            {testing
+              ? "Testing connection…"
+              : saving
+                ? "Saving…"
+                : monitoringOn && unverifiedConfirmed && !verified
+                  ? "Save anyway"
+                  : service
+                    ? "Save changes"
+                    : "Add service"}
           </button>
         </>
       }
@@ -420,6 +454,19 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
               />
             </Field>
           </div>
+
+          {repoSlug && githubConnected === false && (
+            <Notice tone="warning">
+              GitHub is not connected, so Viggilan cannot read this repository. Connect it in Settings →
+              GitHub first, or docs sync and deploy lookups will fail with a &quot;Bad credentials&quot; error.
+            </Notice>
+          )}
+          {repoSlug && githubConnected === true && (
+            <p className="text-[12.5px] leading-relaxed text-subtle">
+              Private repo or a &quot;Bad credentials&quot; error later? Reconnect GitHub in Settings to refresh
+              the access token.
+            </p>
+          )}
 
           <p className="text-[12.5px] leading-relaxed text-subtle">
             Keep runbooks in a <span className="font-mono text-fg-strong">docs/</span> folder in this
@@ -498,10 +545,19 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
             </div>
           )}
 
+          <div className="rounded-xl border border-line bg-white/[0.02] px-3.5 py-3">
+            <p className="text-[12.5px] font-medium text-fg">Before you save</p>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4 text-[12.5px] leading-relaxed text-subtle marker:text-faint">
+              {PLATFORM_CHECKLIST[platform].map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+
           <div className="space-y-3">
             <button
               type="button"
-              onClick={testConnection}
+              onClick={() => void runTest()}
               disabled={testing}
               className="btn btn-outline btn-sm"
             >
@@ -515,6 +571,7 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
             {testResult && (
               <Notice tone={testResult.ok ? "success" : "error"}>{testResult.message}</Notice>
             )}
+            {failureHint && <Notice tone="warning">{failureHint}</Notice>}
           </div>
 
           <label
@@ -538,6 +595,15 @@ export function ServicePlatformModal({ service, onClose }: ServicePlatformModalP
                 Viggilan checks this service&apos;s errors every minute. It opens an incident on a crash,
                 or on 10 or more errors within 5 minutes.
               </span>
+              {monitoringOn && !verified && (
+                <span
+                  className={`mt-1.5 block text-[12px] ${unverifiedConfirmed ? "text-rose-300" : "text-amber-300"}`}
+                >
+                  {unverifiedConfirmed
+                    ? "The connection test failed. Fix the settings above, or save anyway; monitoring will stay silent until logs can be read."
+                    : "Not verified yet. Viggilan will test the connection when you save."}
+                </span>
+              )}
               {usage && (
                 <span
                   id="svc-monitoring-usage"

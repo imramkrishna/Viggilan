@@ -7,3 +7,12 @@ export {
   githubFileUrl,
   listRepoMarkdownFiles,
 } from "./files";
+export {
+  clearOrgGitHubError,
+  clearUserOrgsGitHubError,
+  describeGitHubAuthError,
+  getOrgGitHubStatus,
+  isGitHubAuthError,
+  markOrgGitHubError,
+  type OrgGitHubStatus,
+} from "./status";

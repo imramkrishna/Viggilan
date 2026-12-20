@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import {
+  clearUserOrgsGitHubError,
   db,
   members,
   orgs,
@@ -102,6 +103,22 @@ export const auth = betterAuth({
             });
           });
           console.log(`Created workspace ${org.id} and admin membership for user ${createdUser.id}`);
+        },
+      },
+    },
+    account: {
+      create: {
+        after: async (createdAccount) => {
+          if (createdAccount.providerId === "github") {
+            await clearUserOrgsGitHubError(createdAccount.userId);
+          }
+        },
+      },
+      update: {
+        after: async (updatedAccount) => {
+          if (updatedAccount.providerId === "github") {
+            await clearUserOrgsGitHubError(updatedAccount.userId);
+          }
         },
       },
     },

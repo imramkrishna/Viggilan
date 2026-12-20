@@ -1,17 +1,22 @@
 import type { Request, Response } from "express";
-import { getOrgGitHubToken } from "@viggilan/core";
+import { getOrgGitHubStatus, getOrgGitHubToken } from "@viggilan/core";
 import { sendError } from "./sendError";
 
 // GET /api/me — Return authenticated user, active workspace (orgId), RBAC role, and GitHub connection status
 export async function getMeController(req: Request, res: Response) {
   try {
     const auth = req.auth!;
-    const githubToken = await getOrgGitHubToken(auth.orgId);
+    const [githubToken, github] = await Promise.all([
+      getOrgGitHubToken(auth.orgId),
+      getOrgGitHubStatus(auth.orgId),
+    ]);
 
     res.json({
       user: {
         ...auth,
         githubConnected: Boolean(githubToken),
+        githubStatus: githubToken ? github.status : "ok",
+        githubLastError: githubToken && github.status === "error" ? github.lastError : null,
       },
     });
   } catch (error) {

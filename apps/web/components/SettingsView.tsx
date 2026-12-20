@@ -11,6 +11,7 @@ import {
   Rocket,
   Terminal,
   Triangle,
+  TriangleAlert,
   User,
   Zap,
 } from "lucide-react";
@@ -70,6 +71,7 @@ function ProfileSection({ user }: { user: AuthUser }) {
   const [connecting, setConnecting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const connected = Boolean(user.githubConnected);
+  const githubNeedsReconnect = connected && user.githubStatus === "error";
 
   const connectGitHub = async () => {
     setConnecting(true);
@@ -117,31 +119,44 @@ function ProfileSection({ user }: { user: AuthUser }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
             <Badge
-              tone={connected ? "success" : "neutral"}
-              icon={connected ? CircleCheck : CircleDashed}
+              tone={githubNeedsReconnect ? "danger" : connected ? "success" : "neutral"}
+              icon={githubNeedsReconnect ? TriangleAlert : connected ? CircleCheck : CircleDashed}
             >
-              {connected ? "Connected" : "Not connected"}
+              {githubNeedsReconnect ? "Needs reconnect" : connected ? "Connected" : "Not connected"}
             </Badge>
             <p className="text-[13px] text-subtle">
-              {connected
-                ? "Public and private repositories are readable."
-                : "Public repositories work without connecting."}
+              {githubNeedsReconnect
+                ? "GitHub rejected the saved token. Reconnect to resume repo sync."
+                : connected
+                  ? "Public and private repositories are readable."
+                  : "Public repositories work without connecting."}
             </p>
           </div>
           <button
             type="button"
             onClick={connectGitHub}
             disabled={connecting}
-            className={`btn shrink-0 ${connected ? "btn-outline" : "btn-primary"}`}
+            className={`btn shrink-0 ${connected && !githubNeedsReconnect ? "btn-outline" : "btn-primary"}`}
           >
             {connecting ? (
               <LoaderCircle className="h-4 w-4 animate-spin" />
             ) : (
               <GitHubIcon className="h-4 w-4" />
             )}
-            {connecting ? "Redirecting…" : connected ? "Reconnect" : "Connect GitHub"}
+            {connecting
+              ? "Redirecting…"
+              : githubNeedsReconnect
+                ? "Reconnect GitHub"
+                : connected
+                  ? "Reconnect"
+                  : "Connect GitHub"}
           </button>
         </div>
+        {githubNeedsReconnect && user.githubLastError && (
+          <Notice tone="error" className="mt-4">
+            {user.githubLastError}
+          </Notice>
+        )}
         {error && (
           <Notice tone="error" className="mt-4">
             {error}

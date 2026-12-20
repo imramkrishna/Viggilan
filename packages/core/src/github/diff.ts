@@ -2,6 +2,12 @@ import type { Octokit } from "@octokit/rest";
 import { InvalidInputError } from "../errors";
 import { getOrgGitHubToken } from "../services";
 import { createOctokit, findServiceRepo, type GitHubRepo } from "./client";
+import {
+  clearOrgGitHubError,
+  describeGitHubAuthError,
+  isGitHubAuthError,
+  markOrgGitHubError,
+} from "./status";
 
 /** Lockfiles and build output: long, generated, and never where the bug is. */
 const GENERATED_FILE = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|(^|\/)(dist|build)\/|\.(min\.js|map)$/;
@@ -51,6 +57,7 @@ export async function fetchGitHubCodeDiff(params: {
     const { commits, files } = params.baseSha
       ? await compareRange(octokit, repo, params.baseSha, params.sha)
       : await singleCommit(octokit, repo, params.sha);
+    await clearOrgGitHubError(params.orgId);
     return {
       service: name,
       compared: params.baseSha ? `${params.baseSha}...${params.sha}` : params.sha,
@@ -58,6 +65,11 @@ export async function fetchGitHubCodeDiff(params: {
       ...capPatches(files),
     };
   } catch (err) {
+    if (isGitHubAuthError(err)) {
+      const reason = describeGitHubAuthError(err);
+      await markOrgGitHubError(params.orgId, reason);
+      throw new InvalidInputError(reason);
+    }
     const status = (err as { status?: number }).status;
     if (status === 404 || status === 422) {
       throw new InvalidInputError(

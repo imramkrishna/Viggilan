@@ -1,17 +1,22 @@
 import {
+  clearOrgGitHubError,
   createRepoDocument,
   deleteDocument,
+  describeGitHubAuthError,
   embedChunks,
   fetchGitHubBlob,
   generateMarkdownChunks,
   getOpsServiceById,
+  getOrgGitHubStatus,
   getOrgGitHubToken,
   githubFileUrl,
+  isGitHubAuthError,
   listOpsServices,
   listOrgIds,
   listRepoDocuments,
   listRepoMarkdownFiles,
   markDocumentFailed,
+  markOrgGitHubError,
   replaceDocumentChunks,
 } from "@viggilan/core";
 import { queueDocsSync } from "../queues";
@@ -19,6 +24,8 @@ import { queueDocsSync } from "../queues";
 /** The 15-minute run: queues a docs sync for every service with a repo, in every org. */
 export async function queueAllDocSyncs() {
   for (const orgId of await listOrgIds()) {
+    const github = await getOrgGitHubStatus(orgId);
+    if (github.status === "error") continue; // paused until the user reconnects GitHub
     for (const service of await listOpsServices(orgId)) {
       if (service.repoUrl) await queueDocsSync(orgId, service.id);
     }
@@ -59,12 +66,24 @@ export async function syncRepoDocs({ orgId, serviceId }: { orgId: string; servic
     branch: service.githubBranch || "main",
     githubToken: await getOrgGitHubToken(orgId),
   };
-  // Throws when GitHub can't be read, so the job retries instead of removing every doc.
-  const files = await listRepoMarkdownFiles({
-    repoUrl: source.repoUrl,
-    branch: source.branch,
-    githubToken: source.githubToken,
-  });
+  // Auth errors won't heal on retry: record them so the UI prompts a reconnect, and finish cleanly.
+  let files: RepoFile[];
+  try {
+    files = await listRepoMarkdownFiles({
+      repoUrl: source.repoUrl,
+      branch: source.branch,
+      githubToken: source.githubToken,
+    });
+  } catch (err) {
+    if (isGitHubAuthError(err)) {
+      const reason = describeGitHubAuthError(err);
+      await markOrgGitHubError(orgId, reason);
+      console.warn(`[Docs] Pausing repo sync for org ${orgId}: ${reason}`);
+      return;
+    }
+    throw err;
+  }
+  await clearOrgGitHubError(orgId);
 
   const storedByPath = new Map(stored.map((doc) => [doc.sourcePath, doc]));
   let indexed = 0;

@@ -159,7 +159,7 @@ const PROVIDERS: Record<IntegrationProvider, ProviderSpec> = {
     steps: [
       "Create an IAM user with read-only CloudWatch permissions (logs:FilterLogEvents and logs:DescribeLogGroups on arn:aws:logs:*:*:log-group:/aws/lambda/*).",
       "Create an access key for that user and copy the access key ID and secret access key.",
-      "Add them below with the default region. Individual Lambda services can override the region.",
+      "Add them below with the default region. It must be the region your functions run in (CloudWatch log groups are regional). Individual Lambda services can override it.",
     ],
     fields: [
       { key: "accessKeyId", label: "Access key ID", placeholder: "AKIAIOSFODNN7EXAMPLE", icon: KeyRound },

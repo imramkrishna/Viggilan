@@ -23,6 +23,8 @@ export interface AuthUser {
   orgName: string;
   role: "viewer" | "responder" | "lead" | "admin";
   githubConnected?: boolean;
+  githubStatus?: "ok" | "error";
+  githubLastError?: string | null;
 }
 
 export interface DocumentRow {

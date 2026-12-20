@@ -27,9 +27,39 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { TextInput } from "@/components/ui/form";
 import { Notice } from "@/components/ui/Notice";
 import { SkeletonList } from "@/components/ui/SkeletonList";
-import { deleteService, listServices, type ServiceRow } from "@/lib/api";
+import { deleteService, getMe, listIntegrations, listServices, type ServiceRow } from "@/lib/api";
 import { parseRepoSlug } from "@/lib/github";
-import type { PlatformConfig } from "@/types/viggilan";
+import type {
+  DeploymentPlatform,
+  IntegrationProvider,
+  OrgIntegrationRow,
+  PlatformConfig,
+} from "@/types/viggilan";
+
+const PLATFORM_PROVIDER: Record<DeploymentPlatform, IntegrationProvider> = {
+  cloud_run: "gcp",
+  gcp_vm: "gcp",
+  vercel: "vercel",
+  render: "render",
+  lambda: "aws",
+  cloudflare_worker: "cloudflare",
+  vps: "ssh",
+};
+
+/** Resolves the connection a service uses: explicit link first, else the default for its provider. */
+function connectionFor(
+  service: ServiceRow,
+  integrations: OrgIntegrationRow[]
+): OrgIntegrationRow | undefined {
+  if (service.integrationId) {
+    return integrations.find((i) => i.id === service.integrationId);
+  }
+  const platform = service.platformConfig?.platform;
+  if (!platform) return undefined;
+  const provider = PLATFORM_PROVIDER[platform];
+  const ofProvider = integrations.filter((i) => i.provider === provider);
+  return ofProvider.find((i) => i.status === "connected") ?? ofProvider[0];
+}
 
 /** Where a service runs, for display. Null when its logs aren't set up. */
 function runtimeOf(config: PlatformConfig | null) {
@@ -116,12 +146,20 @@ function Separator() {
 
 interface ServiceItemProps {
   service: ServiceRow;
+  connectionError?: string | null;
+  githubNeedsReconnect: boolean;
   onEdit: () => void;
   /** Called once the user has confirmed. */
   onDelete: () => void;
 }
 
-function ServiceItem({ service, onEdit, onDelete }: ServiceItemProps) {
+function ServiceItem({
+  service,
+  connectionError,
+  githubNeedsReconnect,
+  onEdit,
+  onDelete,
+}: ServiceItemProps) {
   const [confirming, setConfirming] = useState(false);
   const runtime = runtimeOf(service.platformConfig);
   const Icon = runtime?.icon ?? Server;
@@ -142,6 +180,16 @@ function ServiceItem({ service, onEdit, onDelete }: ServiceItemProps) {
           {service.monitoringEnabled && (
             <Badge tone="success" icon={Activity}>
               Watching logs
+            </Badge>
+          )}
+          {connectionError && (
+            <Badge tone="danger" icon={TriangleAlert}>
+              Connection error
+            </Badge>
+          )}
+          {repoUrl && githubNeedsReconnect && (
+            <Badge tone="warning" icon={TriangleAlert}>
+              GitHub needs reconnect
             </Badge>
           )}
         </div>
@@ -203,6 +251,12 @@ function ServiceItem({ service, onEdit, onDelete }: ServiceItemProps) {
             </span>
           )}
         </p>
+
+        {connectionError && (
+          <p className="rounded-lg border border-rose-500/20 bg-rose-500/10 px-2.5 py-1.5 text-[12px] text-rose-200">
+            {connectionError}
+          </p>
+        )}
       </div>
 
       {confirming ? (
@@ -244,6 +298,8 @@ function ServiceItem({ service, onEdit, onDelete }: ServiceItemProps) {
 /** The org's registered services: where each one's logs and code live. */
 export function ServicesView() {
   const [services, setServices] = useState<ServiceRow[] | null>(null);
+  const [integrations, setIntegrations] = useState<OrgIntegrationRow[]>([]);
+  const [githubNeedsReconnect, setGithubNeedsReconnect] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [version, setVersion] = useState(0);
   const [query, setQuery] = useState("");
@@ -262,6 +318,16 @@ export function ServicesView() {
       .catch((err) => {
         if (active) setError(err instanceof Error ? err.message : "Couldn't load services.");
       });
+    listIntegrations()
+      .then((rows) => {
+        if (active) setIntegrations(rows);
+      })
+      .catch(() => {});
+    getMe()
+      .then((me) => {
+        if (active) setGithubNeedsReconnect(me?.githubStatus === "error");
+      })
+      .catch(() => {});
     return () => {
       active = false;
     };
@@ -340,14 +406,23 @@ export function ServicesView() {
             <EmptyState icon={SearchX} title="No matching services" description="Try a different search." />
           ) : (
             <ul className="divide-y divide-line">
-              {visible.map((service) => (
-                <ServiceItem
-                  key={service.id}
-                  service={service}
-                  onEdit={() => setEditing(service)}
-                  onDelete={() => void handleDelete(service)}
-                />
-              ))}
+              {visible.map((service) => {
+                const conn = connectionFor(service, integrations);
+                const connectionError =
+                  conn?.status === "error"
+                    ? conn.lastError || `Connection "${conn.name}" needs attention in Settings.`
+                    : null;
+                return (
+                  <ServiceItem
+                    key={service.id}
+                    service={service}
+                    connectionError={connectionError}
+                    githubNeedsReconnect={githubNeedsReconnect}
+                    onEdit={() => setEditing(service)}
+                    onDelete={() => void handleDelete(service)}
+                  />
+                );
+              })}
             </ul>
           )}
         </div>

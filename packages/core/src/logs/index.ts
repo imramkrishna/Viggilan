@@ -1,6 +1,7 @@
 import {
   providerOfPlatform,
   type IntegrationProvider,
+  type IntegrationStatus,
   type OpsService,
   type OrgIntegration,
   type PlatformConfig,
@@ -199,10 +200,18 @@ export async function queryServiceLogs(query: ServiceLogsQuery): Promise<LogEntr
   return queryGcpLogs(connection.secret, target as GcpTarget, logQuery);
 }
 
+/** True when a log-read error points to bad credentials, permissions, or a missing target rather than a transient blip. */
+function isPersistentLogError(message: string): boolean {
+  return /401|403|404|unauthorized|forbidden|bad credentials|invalid[_ ]?(grant|token)|accessdenied|not authorized|unrecognizedclient|invalidsignature|invalidclienttokenid|security token|permission|log group|resourcenotfound|no such|host key/i.test(
+    message
+  );
+}
+
 /**
  * The log monitor's read (Spec 14): error lines from the last 5 minutes for each service, keyed
  * by service ID. Services that share a GCP connection and project are read with one request.
  * A group that fails to read is logged and left out, so a read error never opens an incident.
+ * Persistent credential or config failures are saved on the connection so the dashboard surfaces them.
  */
 export async function readErrorLines(
   orgId: string,
@@ -212,25 +221,48 @@ export async function readErrorLines(
   const linesByService = new Map<string, LogEntry[]>();
 
   for (const group of groupByConnectionAndProject(services)) {
+    let loaded: LoadedConnection | null = null;
     try {
-      const connection = await loadConnection(orgId, group.integrationId, group.provider);
+      loaded = await loadConnection(orgId, group.integrationId, group.provider);
       const adapter = externalAdapterOf(group.provider);
       if (adapter) {
         // One resource per target: read it once and share the lines among its services.
-        const lines = await adapter.queryErrorLines(connection, group.services[0]!.target, start);
+        const lines = await adapter.queryErrorLines(loaded, group.services[0]!.target, start);
         console.log(`[Monitor] Read ${lines.length} error lines for ${adapter.label} ${group.projectId} (org ${orgId})`);
         for (const service of group.services) {
           linesByService.set(service.id, lines.map((line) => ({ ...line, service: service.name })));
         }
-        continue;
+      } else {
+        const targets = group.services.map((service) => service.target as GcpTarget);
+        const lines = await queryGcpErrorLines(loaded.secret, group.projectId, targets, start);
+        console.log(`[Monitor] Read ${lines.flat().length} error lines for project ${group.projectId} (org ${orgId})`);
+        group.services.forEach((service, i) => linesByService.set(service.id, lines[i] ?? []));
       }
-      const targets = group.services.map((service) => service.target as GcpTarget);
-      const lines = await queryGcpErrorLines(connection.secret, group.projectId, targets, start);
-      console.log(`[Monitor] Read ${lines.flat().length} error lines for project ${group.projectId} (org ${orgId})`);
-      group.services.forEach((service, i) => linesByService.set(service.id, lines[i] ?? []));
+
+      if (loaded.status !== "connected") {
+        await updateOrgIntegrationStatus({
+          orgId,
+          integrationId: loaded.id,
+          status: "connected",
+          lastError: null,
+        }).catch(() => {});
+      }
     } catch (err) {
       const reason = err instanceof Error ? err.message : String(err);
       console.error(`[Monitor] Couldn't read logs for project ${group.projectId} (org ${orgId}): ${reason}`);
+      const trimmed = reason.slice(0, 300);
+      if (
+        loaded &&
+        isPersistentLogError(reason) &&
+        (loaded.status !== "error" || loaded.lastError !== trimmed)
+      ) {
+        await updateOrgIntegrationStatus({
+          orgId,
+          integrationId: loaded.id,
+          status: "error",
+          lastError: trimmed,
+        }).catch(() => {});
+      }
     }
   }
   return linesByService;
@@ -333,6 +365,12 @@ async function findService(orgId: string, name: string) {
   );
 }
 
+interface LoadedConnection extends Connection {
+  id: string;
+  status: IntegrationStatus;
+  lastError: string | null;
+}
+
 /**
  * The decrypted key or token of the service's connection, or of the org's default one for the
  * provider. A connection of another provider (a GCP key on a Vercel service) is refused.
@@ -341,7 +379,7 @@ async function loadConnection(
   orgId: string,
   integrationId: string | null,
   provider: IntegrationProvider
-): Promise<Connection> {
+): Promise<LoadedConnection> {
   const adapter = externalAdapterOf(provider);
   const integration = integrationId
     ? await getOrgIntegrationWithSecret(orgId, integrationId)
@@ -358,7 +396,12 @@ async function loadConnection(
       `Connection "${integration.name}" is a ${integration.provider} connection, but this service needs a ${provider} one.`
     );
   }
-  return toConnection(integration);
+  return {
+    ...toConnection(integration),
+    id: integration.id,
+    status: integration.status,
+    lastError: integration.lastError,
+  };
 }
 
 function toConnection(integration: OrgIntegration): Connection {

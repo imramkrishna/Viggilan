@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Menu, PanelLeft } from "lucide-react";
 import { ChatHistoryView } from "@/components/ChatHistoryView";
 import { ViggilanCopilotChat } from "@/components/chat/ViggilanCopilotChat";
+import { ConnectionHealthBanner } from "@/components/ConnectionHealthBanner";
 import { NewIncidentModal } from "@/components/dashboard/NewIncidentModal";
 import { Sidebar } from "@/components/dashboard/Sidebar";
 import { TABS, VIEWS, type TabId } from "@/components/dashboard/views";
@@ -268,8 +269,13 @@ function DashboardContent() {
       )}
 
       <div className="flex h-full min-w-0 flex-1 flex-col overflow-hidden">
+        <ConnectionHealthBanner
+          user={user}
+          onOpenSettings={() => handleSelectTab("settings")}
+        />
+
         {/* The chat stays mounted while other tabs are open, so a running evaluation isn't lost. */}
-        <div className={tab === "ask" ? "h-full w-full overflow-hidden" : "hidden"}>
+        <div className={tab === "ask" ? "min-h-0 flex-1 w-full overflow-hidden" : "hidden"}>
           <ViggilanCopilotChat
             key={chat.key}
             initialConversationId={chat.conversationId}

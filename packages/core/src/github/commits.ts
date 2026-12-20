@@ -1,5 +1,11 @@
 import { getOrgGitHubToken, getServiceByName, listOpsServices } from "../services";
 import { createOctokit, parseGitHubRepo } from "./client";
+import {
+  clearOrgGitHubError,
+  describeGitHubAuthError,
+  isGitHubAuthError,
+  markOrgGitHubError,
+} from "./status";
 
 export interface GitHubCommitDeploy {
   service: string;
@@ -13,6 +19,7 @@ export interface GitHubCommitDeploy {
 }
 
 export async function fetchGitHubCommitsForRepo(params: {
+  orgId?: string;
   serviceName: string;
   repoUrl: string;
   branch?: string | null;
@@ -33,6 +40,7 @@ export async function fetchGitHubCommitsForRepo(params: {
       sha: branch,
       per_page: limit,
     });
+    if (params.orgId) await clearOrgGitHubError(params.orgId);
 
     return await Promise.all(
       commits.slice(0, limit).map(async (c) => {
@@ -75,7 +83,10 @@ export async function fetchGitHubCommitsForRepo(params: {
         };
       })
     );
-  } catch {
+  } catch (err) {
+    if (params.orgId && isGitHubAuthError(err)) {
+      await markOrgGitHubError(params.orgId, describeGitHubAuthError(err));
+    }
     return [];
   }
 }
@@ -98,6 +109,7 @@ export async function fetchGitHubDeploysForOrg(
   const nested = await Promise.all(
     withRepos.slice(0, 3).map((s) =>
       fetchGitHubCommitsForRepo({
+        orgId,
         serviceName: s.name,
         repoUrl: s.repoUrl!,
         branch: s.githubBranch,
