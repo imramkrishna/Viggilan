@@ -1,5 +1,4 @@
 import type { ComponentType } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -23,7 +22,9 @@ import {
 } from "lucide-react";
 import { AuroraBackground } from "@/components/AuroraBackground";
 import { GitHubIcon, GITHUB_URL } from "@/components/Icons";
+import { HowItWorksFlow } from "@/components/landing/HowItWorksFlow";
 import { ProductPreview } from "@/components/landing/ProductPreview";
+import { SiteFooter } from "@/components/SiteFooter";
 
 const HIGHLIGHTS = ["Read-only access", "Secrets redacted", "Every claim cited"];
 
@@ -101,6 +102,30 @@ const SECURITY: { icon: LucideIcon; title: string; body: string }[] = [
     icon: Database,
     title: "Isolated per workspace",
     body: "Every query runs under Postgres row-level security scoped to your workspace.",
+  },
+];
+
+const PLANS_OVERVIEW: {
+  name: string;
+  blurb: string;
+  featured?: boolean;
+  limits: string[];
+}[] = [
+  {
+    name: "Free",
+    blurb: "For trying Viggilan on one service.",
+    limits: ["1 monitored service", "10 investigations a month", "Up to 10 AI runs per incident"],
+  },
+  {
+    name: "Pro",
+    blurb: "For teams running several services.",
+    featured: true,
+    limits: ["10 monitored services", "100 investigations a month", "Up to 10 AI runs per incident"],
+  },
+  {
+    name: "Team",
+    blurb: "For larger platforms and on-call rotations.",
+    limits: ["30 monitored services", "500 investigations a month", "Up to 10 AI runs per incident"],
   },
 ];
 
@@ -236,6 +261,59 @@ export default function HomePage() {
               ))}
             </ol>
           </div>
+
+          <div className="mt-24">
+            <SectionHeading
+              eyebrow="Under the hood"
+              title="What happens after you press send"
+              body="Every failure follows the same traceable path, from trigger to cited fix."
+            />
+            <HowItWorksFlow />
+          </div>
+        </section>
+
+        {/* Plans */}
+        <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-28 px-4 pt-32 sm:px-6">
+          <SectionHeading
+            eyebrow="Plans"
+            title="Start free, grow when you need to"
+            body="Simple limits that map to how you work: services you monitor and investigations you run each month. An incident counts once, however many follow-up questions you ask."
+          />
+          <div className="mt-12 grid gap-4 md:grid-cols-3">
+            {PLANS_OVERVIEW.map((plan) => (
+              <article
+                key={plan.name}
+                className={`relative rounded-2xl border p-6 ${
+                  plan.featured
+                    ? "border-accent/50 bg-gradient-to-b from-accent/[0.08] to-transparent"
+                    : "border-line bg-white/[0.02]"
+                }`}
+              >
+                {plan.featured && (
+                  <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white">
+                    Most popular
+                  </span>
+                )}
+                <h3 className="text-[18px] font-semibold text-fg-strong">{plan.name}</h3>
+                <p className="mt-1 text-[14px] text-muted">{plan.blurb}</p>
+                <ul className="mt-5 space-y-2.5">
+                  {plan.limits.map((limit) => (
+                    <li key={limit} className="flex items-start gap-2 text-[14px] text-fg">
+                      <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400/90" aria-hidden="true" />
+                      {limit}
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+          <p className="mt-5 text-center text-[13px] text-subtle">
+            Every workspace starts on Free. Paid plans and billing are coming soon; see our{" "}
+            <Link href="/terms#plans" className="text-muted underline decoration-line-strong underline-offset-4 hover:text-fg-strong">
+              terms
+            </Link>{" "}
+            for details.
+          </p>
         </section>
 
         {/* Security */}
@@ -286,39 +364,7 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="relative border-t border-line">
-        <div className="mx-auto flex max-w-[1120px] flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <div>
-            <Link href="/" className="flex items-center gap-2">
-              <Image src="/viggilan.svg" alt="" width={20} height={20} className="h-5 w-5" />
-              <span className="text-[14.5px] font-semibold text-fg-strong">Viggilan</span>
-            </Link>
-            <p className="mt-2 text-[13px] text-subtle">
-              Deployment failure evaluation, grounded in your runbooks.
-            </p>
-          </div>
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-6 gap-y-2 text-[13.5px] text-muted">
-            <Link href="/#features" className="hover:text-fg-strong">
-              Features
-            </Link>
-            <Link href="/#security" className="hover:text-fg-strong">
-              Security
-            </Link>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center gap-1.5 hover:text-fg-strong"
-            >
-              <GitHubIcon className="h-4 w-4" />
-              GitHub
-            </a>
-            <Link href="/login" className="hover:text-fg-strong">
-              Log in
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

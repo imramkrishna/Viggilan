@@ -1,0 +1,112 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { ArrowRight, ExternalLink, Globe, Layers, Server, ShieldCheck, type LucideIcon } from "lucide-react";
+import { AuroraBackground } from "@/components/AuroraBackground";
+import { GitHubIcon, GITHUB_URL } from "@/components/Icons";
+import { SiteFooter } from "@/components/SiteFooter";
+import { SITE } from "@/lib/site";
+
+export const metadata: Metadata = {
+  title: "About — Viggilan",
+  description: "Viggilan is created and owned by Ram Krishna Yadav.",
+};
+
+const PRINCIPLES: { icon: LucideIcon; title: string; body: string }[] = [
+  {
+    icon: ShieldCheck,
+    title: "Trust before cleverness",
+    body: "Read-only access, redacted secrets and cited answers. An on-call engineer should be able to verify every claim.",
+  },
+  {
+    icon: Layers,
+    title: "Your runbooks first",
+    body: "Fixes should follow your own playbooks and your real deploy history, not generic advice.",
+  },
+  {
+    icon: Server,
+    title: "Built for production",
+    body: "Serverless web and API, an always-on worker, row-level tenant isolation and usage limits from day one.",
+  },
+];
+
+export default function AboutPage() {
+  return (
+    <div className="relative min-h-dvh overflow-x-clip bg-ink">
+      <AuroraBackground />
+      <main className="relative mx-auto max-w-[1120px] px-4 pt-32 pb-24 sm:px-6 sm:pt-40">
+        <div className="max-w-[720px]">
+          <p className="text-[13px] font-medium text-accent-fg">About</p>
+          <h1 className="mt-2 text-[38px] leading-[1.1] font-semibold tracking-[-0.03em] text-balance text-white sm:text-[52px]">
+            Software for the worst minutes of an engineer’s week.
+          </h1>
+          <p className="mt-5 text-[17px] leading-relaxed text-muted">
+            {SITE.name} exists because the hardest part of a failed deploy is rarely the fix. It is finding
+            what changed, reading the right logs and remembering what the runbook says. {SITE.name} does that
+            digging, shows its sources and hands you ranked causes and fixes you can run.
+          </p>
+        </div>
+
+        <section className="mt-14 grid gap-4 md:grid-cols-3">
+          {PRINCIPLES.map(({ icon: Icon, title, body }) => (
+            <article key={title} className="rounded-2xl border border-line bg-white/[0.02] p-6">
+              <span className="icon-tile">
+                <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+              </span>
+              <h2 className="mt-4 text-[16px] font-semibold text-fg-strong">{title}</h2>
+              <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{body}</p>
+            </article>
+          ))}
+        </section>
+
+        <section className="mt-14 overflow-hidden rounded-3xl border border-line bg-gradient-to-b from-white/[0.035] to-transparent p-6 sm:p-10">
+          <p className="text-[13px] font-medium text-accent-fg">Creator and owner</p>
+          <div className="mt-4 flex flex-col gap-6 sm:flex-row sm:items-center">
+            <span
+              aria-hidden="true"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-line-strong bg-surface text-[22px] font-semibold text-fg-strong"
+            >
+              RK
+            </span>
+            <div>
+              <h2 className="text-[24px] font-semibold tracking-[-0.02em] text-fg-strong">{SITE.owner.name}</h2>
+              <p className="mt-1.5 max-w-[560px] text-[14.5px] leading-relaxed text-muted">
+                Software developer from {SITE.owner.country}. {SITE.name} is designed, built and operated by{" "}
+                {SITE.owner.name}, who owns the product, its brand and its source code.
+              </p>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a
+                  href={SITE.owner.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-primary"
+                >
+                  <Globe className="h-4 w-4" aria-hidden="true" />
+                  {SITE.owner.websiteLabel}
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+                <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="btn btn-outline">
+                  <GitHubIcon className="h-4 w-4" />
+                  Viggilan on GitHub
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div className="mt-14 flex flex-wrap gap-3">
+          <Link href="/signup" className="btn btn-primary btn-lg">
+            Create your workspace
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link href="/terms" className="btn btn-outline btn-lg">
+            Terms & Conditions
+          </Link>
+          <Link href="/privacy" className="btn btn-outline btn-lg">
+            Privacy Policy
+          </Link>
+        </div>
+      </main>
+      <SiteFooter />
+    </div>
+  );
+}

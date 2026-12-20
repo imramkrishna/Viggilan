@@ -96,6 +96,18 @@ export default function SignupPage() {
 
         {error && <Notice tone="error">{error}</Notice>}
 
+        <p className="text-[12.5px] leading-relaxed text-subtle">
+          By creating a workspace you agree to our{" "}
+          <Link href="/terms" target="_blank" className="text-muted underline decoration-line-strong underline-offset-4 hover:text-fg-strong">
+            Terms & Conditions
+          </Link>{" "}
+          and{" "}
+          <Link href="/privacy" target="_blank" className="text-muted underline decoration-line-strong underline-offset-4 hover:text-fg-strong">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+
         <button type="submit" disabled={submitting} className="btn btn-primary btn-lg w-full">
           {submitting && <LoaderCircle className="h-4 w-4 animate-spin" />}
           {submitting ? "Creating workspace…" : "Create workspace"}

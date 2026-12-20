@@ -1,4 +1,4 @@
-export const GITHUB_URL = "https://github.com/imramkrishna/vigil";
+export const GITHUB_URL = "https://github.com/imramkrishna/viggilan";
 
 /** GitHub mark (lucide-react no longer ships brand icons). */
 export function GitHubIcon({ className = "h-[18px] w-[18px]" }: { className?: string }) {

@@ -20,9 +20,30 @@ const geistMono = Geist_Mono({
 // Favicons come from app/icon.png and app/apple-icon.png.
 export const metadata: Metadata = {
   metadataBase: new URL("https://viggilan.com"),
-  title: "Viggilan — Deployment Failure Evaluation & Fix Copilot",
+  title: {
+    default: "Viggilan — Deployment Failure Evaluation & Fix Copilot",
+    template: "%s",
+  },
   description:
     "AI copilot that correlates recent GitHub deploys, live Google Cloud logs, and indexed runbooks to diagnose deployment failures and suggest fixes.",
+  applicationName: "Viggilan",
+  authors: [{ name: "Ram Krishna Yadav", url: "https://yadavram.com.np" }],
+  creator: "Ram Krishna Yadav",
+  publisher: "Ram Krishna Yadav",
+  openGraph: {
+    type: "website",
+    url: "https://viggilan.com",
+    siteName: "Viggilan",
+    title: "Viggilan — Deployment Failure Evaluation & Fix Copilot",
+    description:
+      "Ranked root causes and runnable fixes, grounded in your deploys, logs and runbooks.",
+  },
+  twitter: {
+    card: "summary",
+    title: "Viggilan — Deployment Failure Evaluation & Fix Copilot",
+    description:
+      "Ranked root causes and runnable fixes, grounded in your deploys, logs and runbooks.",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
