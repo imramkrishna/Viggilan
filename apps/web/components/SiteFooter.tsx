@@ -9,7 +9,7 @@ const COLUMNS: { heading: string; links: { href: string; label: string; external
     links: [
       { href: "/#features", label: "Features" },
       { href: "/#how-it-works", label: "How it works" },
-      { href: "/#plans", label: "Plans" },
+      { href: "/pricing", label: "Pricing" },
       { href: "/#security", label: "Security" },
     ],
   },
@@ -25,6 +25,7 @@ const COLUMNS: { heading: string; links: { href: string; label: string; external
     heading: "Legal",
     links: [
       { href: "/terms", label: "Terms & Conditions" },
+      { href: "/terms#plans", label: "Billing & Refunds" },
       { href: "/privacy", label: "Privacy Policy" },
     ],
   },

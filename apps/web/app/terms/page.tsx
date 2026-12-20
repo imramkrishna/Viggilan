@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalLayout, LegalList, OwnerLink, type LegalSection } from "@/components/legal/LegalLayout";
+import { MAX_RUNS_PER_INCIDENT, REFUND_MAX_INVESTIGATIONS, REFUND_WINDOW_DAYS } from "@/lib/pricing";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -126,22 +127,49 @@ const SECTIONS: LegalSection[] = [
   },
   {
     id: "plans",
-    title: "Plans, limits and fees",
+    title: "Plans, billing and refunds",
     body: (
       <>
         <p>
-          Workspaces are assigned a plan that sets usage limits, currently the number of monitored services,
-          the number of investigations per calendar month (UTC), and a cap on AI runs per incident. Current
-          limits are shown in your workspace under Settings and on our{" "}
-          <Link href="/#plans" className="text-fg underline decoration-accent underline-offset-4">plans overview</Link>.
-          An incident counts as one investigation however many follow-up questions are asked, up to its run cap.
+          Workspaces are assigned a plan that sets usage limits: monitored services, investigations per
+          calendar month (UTC), and a cap of {MAX_RUNS_PER_INCIDENT} AI runs per incident. An incident counts as
+          one investigation however many follow-up questions are asked. Every plan includes every feature.
         </p>
-        <p>
-          Paid plans and online payments are not yet available. If we introduce them, prices, billing periods
-          and refund terms will be shown to you before you are charged, and we will not charge you without
-          your clear consent. We may change plans and limits with reasonable notice, and changes do not
-          apply retroactively to periods already used.
-        </p>
+        <LegalList
+          items={[
+            <>
+              <strong className="font-medium text-fg">Prices:</strong> Free is $0. Pro is $29 USD per month.
+              Team is $99 USD per month. Current prices and limits are always shown on our{" "}
+              <Link href="/pricing" className="text-fg underline decoration-accent underline-offset-4">pricing page</Link>.
+            </>,
+            <>
+              <strong className="font-medium text-fg">Billing:</strong> Paid plans are billed monthly in advance
+              and renew automatically until cancelled. Payments are processed by our third-party payment
+              provider; we do not store your card details. Applicable taxes may be added at checkout.
+            </>,
+            <>
+              <strong className="font-medium text-fg">Cancellation:</strong> You may cancel at any time from your
+              workspace settings. Cancellation takes effect at the end of the current billing period, and you
+              keep your plan’s limits until then. We do not charge for partial months.
+            </>,
+            <>
+              <strong className="font-medium text-fg">Refunds:</strong> If you are not satisfied, you may request
+              a full refund within {REFUND_WINDOW_DAYS} days of your first payment for a paid plan, provided
+              fewer than {REFUND_MAX_INVESTIGATIONS} investigations were used on that plan. Renewal payments are
+              not refundable except where required by law. To request a refund, contact us through <OwnerLink />.
+            </>,
+            <>
+              <strong className="font-medium text-fg">Failed payments:</strong> If a payment fails we may retry it
+              and notify you. If it remains unpaid, your workspace may be moved to the Free plan; data is not
+              deleted, but features above Free limits are paused.
+            </>,
+            <>
+              <strong className="font-medium text-fg">Changes:</strong> We may change prices or limits with at least
+              30 days’ notice. Changes apply from your next billing period and are never applied to a period
+              you have already paid for.
+            </>,
+          ]}
+        />
       </>
     ),
   },

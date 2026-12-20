@@ -9,7 +9,7 @@ import { GitHubIcon, GITHUB_URL } from "@/components/Icons";
 const LINKS = [
   { href: "/#features", label: "Features" },
   { href: "/#how-it-works", label: "How it works" },
-  { href: "/#plans", label: "Plans" },
+  { href: "/pricing", label: "Pricing" },
   { href: "/#security", label: "Security" },
   { href: "/about", label: "About" },
 ];

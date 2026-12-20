@@ -24,7 +24,10 @@ import { AuroraBackground } from "@/components/AuroraBackground";
 import { GitHubIcon, GITHUB_URL } from "@/components/Icons";
 import { HowItWorksFlow } from "@/components/landing/HowItWorksFlow";
 import { ProductPreview } from "@/components/landing/ProductPreview";
+import { FaqList } from "@/components/FaqList";
+import { PricingCards } from "@/components/pricing/PricingCards";
 import { SiteFooter } from "@/components/SiteFooter";
+import { PRICING_FAQ, REFUND_WINDOW_DAYS } from "@/lib/pricing";
 
 const HIGHLIGHTS = ["Read-only access", "Secrets redacted", "Every claim cited"];
 
@@ -105,30 +108,6 @@ const SECURITY: { icon: LucideIcon; title: string; body: string }[] = [
   },
 ];
 
-const PLANS_OVERVIEW: {
-  name: string;
-  blurb: string;
-  featured?: boolean;
-  limits: string[];
-}[] = [
-  {
-    name: "Free",
-    blurb: "For trying Viggilan on one service.",
-    limits: ["1 monitored service", "10 investigations a month", "Up to 10 AI runs per incident"],
-  },
-  {
-    name: "Pro",
-    blurb: "For teams running several services.",
-    featured: true,
-    limits: ["10 monitored services", "100 investigations a month", "Up to 10 AI runs per incident"],
-  },
-  {
-    name: "Team",
-    blurb: "For larger platforms and on-call rotations.",
-    limits: ["30 monitored services", "500 investigations a month", "Up to 10 AI runs per incident"],
-  },
-];
-
 function SectionHeading({ eyebrow, title, body }: { eyebrow: string; title: string; body: string }) {
   return (
     <div className="mx-auto max-w-[640px] text-center">
@@ -168,6 +147,9 @@ export default function HomePage() {
             <Link href="/signup" className="btn btn-primary btn-lg">
               Get started free
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link href="/pricing" className="btn btn-outline btn-lg backdrop-blur">
+              View pricing
             </Link>
             <a
               href={GITHUB_URL}
@@ -272,48 +254,38 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* Plans */}
+        {/* Pricing */}
         <section id="plans" className="mx-auto max-w-[1120px] scroll-mt-28 px-4 pt-32 sm:px-6">
           <SectionHeading
-            eyebrow="Plans"
-            title="Start free, grow when you need to"
-            body="Simple limits that map to how you work: services you monitor and investigations you run each month. An incident counts once, however many follow-up questions you ask."
+            eyebrow="Pricing"
+            title="Simple pricing, every feature included"
+            body="Plans differ only in limits: services you monitor and investigations you run each month. An incident counts once, however many follow-up questions you ask."
           />
-          <div className="mt-12 grid gap-4 md:grid-cols-3">
-            {PLANS_OVERVIEW.map((plan) => (
-              <article
-                key={plan.name}
-                className={`relative rounded-2xl border p-6 ${
-                  plan.featured
-                    ? "border-accent/50 bg-gradient-to-b from-accent/[0.08] to-transparent"
-                    : "border-line bg-white/[0.02]"
-                }`}
-              >
-                {plan.featured && (
-                  <span className="absolute -top-3 left-6 rounded-full bg-accent px-2.5 py-0.5 text-[11.5px] font-medium text-white">
-                    Most popular
-                  </span>
-                )}
-                <h3 className="text-[18px] font-semibold text-fg-strong">{plan.name}</h3>
-                <p className="mt-1 text-[14px] text-muted">{plan.blurb}</p>
-                <ul className="mt-5 space-y-2.5">
-                  {plan.limits.map((limit) => (
-                    <li key={limit} className="flex items-start gap-2 text-[14px] text-fg">
-                      <CircleCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400/90" aria-hidden="true" />
-                      {limit}
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
+          <div className="mt-12">
+            <PricingCards />
           </div>
-          <p className="mt-5 text-center text-[13px] text-subtle">
-            Every workspace starts on Free. Paid plans and billing are coming soon; see our{" "}
-            <Link href="/terms#plans" className="text-muted underline decoration-line-strong underline-offset-4 hover:text-fg-strong">
-              terms
-            </Link>{" "}
-            for details.
+          <p className="mt-6 text-center text-[13.5px] text-subtle">
+            Prices in USD, billed monthly, cancel anytime. {REFUND_WINDOW_DAYS}-day refund on your first payment.{" "}
+            <Link
+              href="/pricing"
+              className="text-muted underline decoration-line-strong underline-offset-4 hover:text-fg-strong"
+            >
+              Compare plans in detail
+            </Link>
+            .
           </p>
+        </section>
+
+        {/* FAQ */}
+        <section id="faq" className="mx-auto max-w-[780px] scroll-mt-28 px-4 pt-32 sm:px-6">
+          <SectionHeading
+            eyebrow="FAQ"
+            title="Questions, answered"
+            body="Everything you need to know about limits, billing and access."
+          />
+          <div className="mt-10">
+            <FaqList items={PRICING_FAQ} />
+          </div>
         </section>
 
         {/* Security */}

@@ -107,6 +107,7 @@ const SECTIONS: LegalSection[] = [
             "our managed PostgreSQL database and Redis queue providers;",
             "Cloudflare R2 or an equivalent S3-compatible object store (uploaded documents);",
             "OpenRouter and the AI model providers it routes to (investigation and embedding requests);",
+            "our payment provider (Dodo Payments), which processes subscriptions and card payments; we never see or store your full card details;",
             "GitHub (sign-in and repository access you authorize).",
           ]}
         />
