@@ -82,12 +82,16 @@ export const auth = betterAuth({
           if (existing.length > 0) return;
 
           const workspaceName = `${createdUser.name || "Team"}'s Workspace`;
+          console.log(`Provisioning default workspace "${workspaceName}" for new user ${createdUser.id}`);
           const [org] = await db
             .insert(orgs)
             .values({ name: workspaceName })
             .returning();
 
-          if (!org) return;
+          if (!org) {
+            console.error(`Failed to create default workspace for user ${createdUser.id}`);
+            return;
+          }
 
           // Provision membership inside the new org's RLS context
           await withOrgContext(org.id, async (tx) => {
@@ -97,6 +101,7 @@ export const auth = betterAuth({
               role: "admin",
             });
           });
+          console.log(`Created workspace ${org.id} and admin membership for user ${createdUser.id}`);
         },
       },
     },

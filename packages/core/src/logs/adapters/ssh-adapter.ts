@@ -273,9 +273,15 @@ async function scanHostKey(host: string, port: number): Promise<string> {
       "ssh-keyscan",
       ["-T", String(CONNECT_TIMEOUT_S), "-p", String(port), "-t", "ed25519,ecdsa,rsa", host],
       { timeout: COMMAND_TIMEOUT_MS, maxBuffer: 64 * 1024 },
-      (error, stdout) => (error ? reject(error) : resolve(stdout))
+      (error, stdout) => {
+        if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") {
+          reject(new InvalidInputError("The ssh-keyscan program isn't installed on the Viggilan server."));
+          return;
+        }
+        resolve(stdout || "");
+      }
     );
-  }).catch(() => "");
+  });
   const lines = out.split("\n").filter((line) => line && !line.startsWith("#"));
   if (lines.length === 0) {
     throw new InvalidInputError(`Couldn't reach an SSH server at ${host}:${port}. Check the host and port.`);

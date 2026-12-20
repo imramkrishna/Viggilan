@@ -29,6 +29,7 @@ export async function listServicesController(req: Request, res: Response) {
     const services = await listOpsServices(orgId);
     res.json({ services });
   } catch (error) {
+    console.error(`Error listing services for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to fetch services");
   }
 }
@@ -53,6 +54,9 @@ export async function upsertServiceController(req: Request, res: Response) {
       throw new InvalidInputError("Service name is required.");
     }
 
+    console.log(
+      `Saving service "${body.name}" (platform=${body.platform ?? "default"}, monitoring=${body.monitoringEnabled === true}) for org ${orgId}`
+    );
     const service = await upsertOpsService({
       orgId,
       name: body.name,
@@ -67,8 +71,12 @@ export async function upsertServiceController(req: Request, res: Response) {
     });
     await syncMonitoring(orgId);
     await queueDocsSync(orgId, service.id); // indexes the repo's docs now, or removes them if the repo was removed
+    console.log(
+      `Saved service ${service.id} ("${service.name}") for org ${orgId}, synced monitoring and queued docs sync`
+    );
     res.status(201).json({ service });
   } catch (error) {
+    console.error(`Error saving service for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to save service");
   }
 }
@@ -82,14 +90,18 @@ export async function deleteServiceController(req: Request, res: Response) {
       throw new InvalidInputError("Service ID is required.");
     }
 
+    console.log(`Deleting service ${id} for org ${orgId}`);
     const deleted = await deleteOpsService(orgId, id);
     if (!deleted) {
+      console.warn(`Service ${id} not found for org ${orgId}`);
       res.status(404).json({ error: "Service not found." });
       return;
     }
     await syncMonitoring(orgId); // it may have been the org's last monitored service
+    console.log(`Deleted service ${id} for org ${orgId} and synced monitoring`);
     res.json({ deleted: true, id });
   } catch (error) {
+    console.error(`Error deleting service ${req.params.id} for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to delete service");
   }
 }
@@ -104,8 +116,14 @@ export async function testServiceLogsController(req: Request, res: Response) {
       integrationId?: string | null;
     };
     const target = parsePlatformTarget(platform, platformConfig);
-    res.json(await testServiceConnection(orgId, integrationId || null, target));
+    console.log(
+      `Testing ${target.platform} service logs connection for org ${orgId} (integration=${integrationId || "default"})…`
+    );
+    const result = await testServiceConnection(orgId, integrationId || null, target);
+    console.log(`Service logs test result for org ${orgId}:`, result);
+    res.json(result);
   } catch (error) {
+    console.error(`Error testing service logs for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Connection test failed");
   }
 }
@@ -123,6 +141,9 @@ export async function getLogsController(req: Request, res: Response) {
       throw new InvalidInputError(`level must be one of: ${LOG_LEVELS.join(", ")}.`);
     }
 
+    console.log(
+      `Querying logs for service "${query.service}" in org ${orgId} (level=${query.level ?? "all"})`
+    );
     const logs = await queryServiceLogs({
       orgId,
       service: query.service,
@@ -134,6 +155,10 @@ export async function getLogsController(req: Request, res: Response) {
     });
     res.json({ logs });
   } catch (error) {
+    console.error(
+      `Error fetching logs for service "${req.query.service}" in org ${req.auth?.orgId}:`,
+      error
+    );
     sendError(res, error, "Failed to fetch logs");
   }
 }
@@ -145,6 +170,7 @@ export async function listIntegrationsController(req: Request, res: Response) {
     const integrations = await listOrgIntegrations(orgId);
     res.json({ integrations });
   } catch (error) {
+    console.error(`Error listing integrations for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to fetch integrations");
   }
 }
@@ -187,7 +213,7 @@ export async function createIntegrationController(req: Request, res: Response) {
     if (!body.name?.trim() || !secret.trim()) {
       throw new InvalidInputError("A name and the credentials are required.");
     }
-
+    console.log(`Creating ${provider} integration for org ${orgId} with name "${body.name}"`);
     const created = await createOrgIntegration({
       orgId,
       createdBy: userId,
@@ -196,9 +222,12 @@ export async function createIntegrationController(req: Request, res: Response) {
       config,
       secret,
     });
+    console.log(`Created integration ${created.id} for org ${orgId}, testing connection…`);
     const { result, integration } = await testIntegrationConnection(orgId, created.id);
+    console.log(`Test result for integration ${created.id}:`, result);
     res.status(201).json({ integration: integration ?? created, testResult: result });
   } catch (error) {
+    console.error(`Error creating integration for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to save the connection");
   }
 }
@@ -222,6 +251,7 @@ export async function updateIntegrationController(req: Request, res: Response) {
     };
     const { config, secret } = readConnectionBody(body);
 
+    console.log(`Updating integration ${id} for org ${orgId}`);
     const updated = await updateOrgIntegration({
       orgId,
       integrationId: id,
@@ -230,12 +260,16 @@ export async function updateIntegrationController(req: Request, res: Response) {
       secret,
     });
     if (!updated) {
+      console.warn(`Integration ${id} not found for org ${orgId}`);
       res.status(404).json({ error: "Integration not found." });
       return;
     }
+    console.log(`Updated integration ${id} for org ${orgId}, testing connection…`);
     const { result, integration } = await testIntegrationConnection(orgId, id);
+    console.log(`Test result for integration ${id}:`, result);
     res.json({ integration: integration ?? updated, testResult: result });
   } catch (error) {
+    console.error(`Error updating integration for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to update the connection");
   }
 }
@@ -248,8 +282,12 @@ export async function testIntegrationController(req: Request, res: Response) {
     if (!id) {
       throw new InvalidInputError("Integration ID is required.");
     }
-    res.json(await testIntegrationConnection(orgId, id));
+    console.log(`Testing integration ${id} for org ${orgId}…`);
+    const outcome = await testIntegrationConnection(orgId, id);
+    console.log(`Test result for integration ${id}:`, outcome.result);
+    res.json(outcome);
   } catch (error) {
+    console.error(`Error testing integration ${req.params.id} for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to test integration");
   }
 }
@@ -263,13 +301,17 @@ export async function deleteIntegrationController(req: Request, res: Response) {
       throw new InvalidInputError("Integration ID is required.");
     }
 
+    console.log(`Deleting integration ${id} for org ${orgId}`);
     const deleted = await deleteOrgIntegration(orgId, id);
     if (!deleted) {
+      console.warn(`Integration ${id} not found for org ${orgId}`);
       res.status(404).json({ error: "Integration not found." });
       return;
     }
+    console.log(`Deleted integration ${id} for org ${orgId}`);
     res.json({ deleted: true, id });
   } catch (error) {
+    console.error(`Error deleting integration ${req.params.id} for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to delete integration");
   }
 }
@@ -287,6 +329,7 @@ export async function listDeploysController(req: Request, res: Response) {
 
     res.json({ deploys: [...ghDeploys, ...dbDeploys] });
   } catch (error) {
+    console.error(`Error fetching deploys for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to fetch deploys");
   }
 }

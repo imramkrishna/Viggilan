@@ -4,6 +4,7 @@ import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import { auth, webOrigins } from "./auth";
+import { sendError } from "./controllers/sendError";
 import { apiRouter } from "./routes";
 
 export const app = express();
@@ -18,6 +19,28 @@ app.use(
   })
 );
 
+// Log incoming request flow and completion status (skipping /health probes and query secrets)
+app.use((req, res, next) => {
+  if (req.path === "/health") {
+    next();
+    return;
+  }
+  const start = Date.now();
+  console.log(`--> ${req.method} ${req.path}`);
+  res.on("finish", () => {
+    const durationMs = Date.now() - start;
+    const orgTag = req.auth?.orgId ? ` [org=${req.auth.orgId}]` : "";
+    const log =
+      res.statusCode >= 500
+        ? console.error
+        : res.statusCode >= 400
+          ? console.warn
+          : console.log;
+    log(`<-- ${req.method} ${req.path} ${res.statusCode} (${durationMs}ms)${orgTag}`);
+  });
+  next();
+});
+
 // Mount Better Auth handler BEFORE express.json() so raw request bodies stream cleanly
 app.all("/api/auth/*splat", toNodeHandler(auth));
 
@@ -28,6 +51,20 @@ app.get("/health", (_req, res) => {
 });
 
 app.use("/api", apiRouter);
+
+app.use(
+  (
+    err: unknown,
+    req: express.Request,
+    res: express.Response,
+    _next: express.NextFunction
+  ) => {
+    console.error(`Unhandled error on ${req.method} ${req.path}:`, err);
+    if (!res.headersSent) {
+      sendError(res, err, "Internal server error");
+    }
+  }
+);
 
 const port = Number(process.env.PORT ?? 4000);
 

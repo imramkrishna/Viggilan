@@ -65,6 +65,9 @@ export async function requireAuth(
 
     const membership = rows[0];
     if (!membership) {
+      console.warn(
+        `Auth rejected on ${req.method} ${req.baseUrl}${req.path}: user ${session.user.id} has no workspace membership${requestedOrgId ? ` for org ${requestedOrgId}` : ""}`
+      );
       res.status(403).json({ error: "No workspace membership found" });
       return;
     }
@@ -80,6 +83,7 @@ export async function requireAuth(
 
     next();
   } catch (err) {
+    console.error(`Error verifying session on ${req.method} ${req.baseUrl}${req.path}:`, err);
     next(err);
   }
 }
@@ -94,6 +98,9 @@ export function requireRole(...allowed: Role[]) {
       return;
     }
     if (!allowed.includes(req.auth.role)) {
+      console.warn(
+        `Forbidden on ${req.method} ${req.baseUrl}${req.path}: user ${req.auth.userId} in org ${req.auth.orgId} has role "${req.auth.role}", requires ${allowed.join(" or ")}`
+      );
       res.status(403).json({
         error: `Forbidden: requires role ${allowed.join(" or ")}`,
       });

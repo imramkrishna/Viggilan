@@ -18,6 +18,7 @@ export async function listChatsController(req: Request, res: Response) {
     const rows = await listConversations(orgId, userId);
     res.json({ conversations: rows });
   } catch (error) {
+    console.error(`Error listing chats for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to fetch conversations";
     res.status(500).json({ error: message });
@@ -46,8 +47,10 @@ export async function createChatController(req: Request, res: Response) {
       mode,
       title,
     });
+    console.log(`Created chat ${conversation.id} (mode=${mode}) for user ${userId} in org ${orgId}`);
     res.status(201).json({ conversation });
   } catch (error) {
+    console.error(`Error creating chat for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to create conversation";
     res.status(500).json({ error: message });
@@ -62,6 +65,7 @@ export async function getChatController(req: Request, res: Response) {
 
     const data = await getConversationWithMessages(orgId, conversationId);
     if (!data) {
+      console.warn(`Chat ${conversationId} not found for org ${orgId}`);
       res.status(404).json({ error: "Conversation not found." });
       return;
     }
@@ -71,6 +75,7 @@ export async function getChatController(req: Request, res: Response) {
     const incident = incidentId ? await getIncidentById(orgId, incidentId) : null;
     res.json({ ...data, incident });
   } catch (error) {
+    console.error(`Error loading chat ${req.params.id} for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to load conversation";
     res.status(500).json({ error: message });
@@ -96,12 +101,15 @@ export async function renameChatController(req: Request, res: Response) {
     });
 
     if (!updated) {
+      console.warn(`Chat ${conversationId} not found for org ${orgId}`);
       res.status(404).json({ error: "Conversation not found." });
       return;
     }
 
+    console.log(`Renamed chat ${conversationId} for org ${orgId}`);
     res.json({ conversation: updated });
   } catch (error) {
+    console.error(`Error renaming chat ${req.params.id} for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to rename conversation";
     res.status(500).json({ error: message });
@@ -116,12 +124,15 @@ export async function deleteChatController(req: Request, res: Response) {
 
     const ok = await deleteConversation(orgId, conversationId);
     if (!ok) {
+      console.warn(`Chat ${conversationId} not found for org ${orgId}`);
       res.status(404).json({ error: "Conversation not found." });
       return;
     }
 
+    console.log(`Deleted chat ${conversationId} for org ${orgId}`);
     res.json({ deleted: true, id: conversationId });
   } catch (error) {
+    console.error(`Error deleting chat ${req.params.id} for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to delete conversation";
     res.status(500).json({ error: message });
@@ -133,8 +144,10 @@ export async function clearChatsController(req: Request, res: Response) {
   try {
     const { orgId, userId } = req.auth!;
     await clearUserConversations(orgId, userId);
+    console.log(`Cleared all chats for user ${userId} in org ${orgId}`);
     res.json({ cleared: true });
   } catch (error) {
+    console.error(`Error clearing chats for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to clear conversations";
     res.status(500).json({ error: message });

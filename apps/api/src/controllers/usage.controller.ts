@@ -7,6 +7,7 @@ export async function getUsageController(req: Request, res: Response) {
   try {
     res.json(await getPlanUsage(req.auth!.orgId));
   } catch (error) {
+    console.error(`Error loading plan usage for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to load usage");
   }
 }

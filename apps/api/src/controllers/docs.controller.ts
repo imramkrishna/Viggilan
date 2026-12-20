@@ -41,11 +41,17 @@ export async function uploadDocController(req: Request, res: Response) {
     }
 
     const { userId, orgId } = req.auth!;
+    console.log(
+      `Uploading document "${file.originalname}" (${file.size} bytes) for org ${orgId}`
+    );
     const contentHash = computeContentHash(file.buffer);
 
     // 1. Check for duplicate document before uploading to S3
     const existing = await checkIfDocumentExists(orgId, contentHash);
     if (existing.exists && existing.documentId) {
+      console.log(
+        `Skipping duplicate document "${file.originalname}" for org ${orgId} (existingId=${existing.documentId})`
+      );
       res.status(200).json({
         skipped: true,
         documentId: existing.documentId,
@@ -80,6 +86,9 @@ export async function uploadDocController(req: Request, res: Response) {
       documentId,
       orgId,
     });
+    console.log(
+      `Saved document ${documentId} to S3 (${storageKey}) and queued ingestion job ${job.id} for org ${orgId}`
+    );
 
     res.status(202).json({
       skipped: false,
@@ -90,6 +99,7 @@ export async function uploadDocController(req: Request, res: Response) {
       documentUrl,
     });
   } catch (error) {
+    console.error(`Error uploading document for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error
         ? error.message
@@ -112,6 +122,7 @@ export async function listDocsController(req: Request, res: Response) {
 
     res.json({ documents: data });
   } catch (error) {
+    console.error(`Error listing documents for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to fetch documents";
     res.status(500).json({ error: message });
@@ -124,14 +135,18 @@ export async function deleteDocController(req: Request, res: Response) {
     const { orgId } = req.auth!;
     const documentId = String(req.params.id ?? "");
 
+    console.log(`Deleting document ${documentId} for org ${orgId}`);
     const deleted = await deleteDocument(orgId, documentId);
     if (!deleted) {
+      console.warn(`Document ${documentId} not found for org ${orgId}`);
       res.status(404).json({ error: "Document not found." });
       return;
     }
 
+    console.log(`Deleted document ${documentId} for org ${orgId}`);
     res.json({ deleted });
   } catch (error) {
+    console.error(`Error deleting document ${req.params.id} for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to delete document";
     res.status(500).json({ error: message });

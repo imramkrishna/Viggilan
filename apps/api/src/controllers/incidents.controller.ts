@@ -29,6 +29,7 @@ export async function listIncidentsController(req: Request, res: Response) {
     const rows = await listIncidents(orgId);
     res.json({ incidents: rows });
   } catch (error) {
+    console.error(`Error listing incidents for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to fetch incidents";
     res.status(500).json({ error: message });
@@ -43,12 +44,14 @@ export async function getIncidentByIdController(req: Request, res: Response) {
 
     const incident = await getIncidentById(orgId, incidentId);
     if (!incident) {
+      console.warn(`Incident ${incidentId} not found for org ${orgId}`);
       res.status(404).json({ error: "Incident not found." });
       return;
     }
 
     res.json({ incident });
   } catch (error) {
+    console.error(`Error fetching incident ${req.params.id} for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to fetch incident";
     res.status(500).json({ error: message });
@@ -67,14 +70,17 @@ export async function updateIncidentStatusController(req: Request, res: Response
       return;
     }
 
+    console.log(`Updating incident ${incidentId} status to "${status}" for org ${orgId}`);
     const incident = await updateIncidentStatus(orgId, incidentId, status);
     if (!incident) {
+      console.warn(`Incident ${incidentId} not found for org ${orgId}`);
       res.status(404).json({ error: "Incident not found." });
       return;
     }
 
     res.json({ incident });
   } catch (error) {
+    console.error(`Error updating incident ${req.params.id} for org ${req.auth?.orgId}:`, error);
     const message =
       error instanceof Error ? error.message : "Failed to update incident";
     res.status(500).json({ error: message });
@@ -147,6 +153,9 @@ export async function createIncidentController(req: Request, res: Response) {
 
     const { orgId, userId } = req.auth!;
     const cleanPrompt = (query ?? symptomSummary ?? title).trim();
+    console.log(
+      `Starting failure evaluation for org ${orgId} (severity=${severity}, serviceId=${serviceId ?? "auto"}, conversationId=${conversationId ?? "new"})`
+    );
 
     const pickedService = serviceId ? await getOpsServiceById(orgId, serviceId) : null;
     if (serviceId && !pickedService) {
@@ -193,6 +202,9 @@ export async function createIncidentController(req: Request, res: Response) {
       pickedService ?? (incident.serviceId ? await getOpsServiceById(orgId, incident.serviceId) : null);
     const knownServices = service ? [] : (await listOpsServices(orgId)).map((s) => s.name);
 
+    console.log(
+      `Running investigation for incident ${incident.id} (conversation=${conversation.id}, thread=${threadId}, service=${service?.name ?? "auto"})`
+    );
     const { state, answer } = await runInvestigation({
       incident,
       threadId,
@@ -201,6 +213,9 @@ export async function createIncidentController(req: Request, res: Response) {
       serviceName: service?.name,
       knownServices,
     });
+    console.log(
+      `Completed investigation for incident ${incident.id} (confidence=${state.confidence}, hypotheses=${state.hypotheses.length}, citations=${state.citations.length})`
+    );
     const updatedIncident = await getIncidentById(orgId, incident.id);
 
     let chatTitle = conversation.title;
@@ -232,6 +247,7 @@ export async function createIncidentController(req: Request, res: Response) {
       timeline: state.timeline,
     });
   } catch (error) {
+    console.error(`Error running failure evaluation for org ${req.auth?.orgId}:`, error);
     sendError(res, error, "Failed to run failure evaluation"); // 402 when the plan is used up
   }
 }

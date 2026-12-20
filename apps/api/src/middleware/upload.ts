@@ -17,6 +17,9 @@ export function handleUploadMiddleware(
     if (!err) return next();
 
     if (err instanceof MulterError) {
+      console.warn(
+        `File upload rejected for org ${req.auth?.orgId} (${err.code}): ${err.message}`
+      );
       if (err.code === "LIMIT_FILE_SIZE") {
         res.status(413).json({ error: "File exceeds the 15MB size limit." });
         return;
@@ -25,6 +28,7 @@ export function handleUploadMiddleware(
       return;
     }
 
+    console.error(`Invalid file upload request for org ${req.auth?.orgId}:`, err);
     res.status(400).json({ error: "Invalid file upload request." });
   });
 }
