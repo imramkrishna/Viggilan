@@ -1,6 +1,6 @@
 /** Queries the usage module shares. Each runs inside the caller's `withOrgContext` transaction. */
-import { and, count, eq, gte, lt } from "drizzle-orm";
-import { investigationRuns, opsServices, orgs, type DbTransaction, type PlanName } from "../db";
+import { and, count, eq, gte, isNull, lt } from "drizzle-orm";
+import { documents, investigationRuns, opsServices, orgs, type DbTransaction, type PlanName } from "../db";
 import type { Period } from "./period";
 
 function planQuery(tx: DbTransaction, orgId: string) {
@@ -47,5 +47,23 @@ export async function countMonitoredServices(tx: DbTransaction, orgId: string) {
     .select({ used: count() })
     .from(opsServices)
     .where(and(eq(opsServices.orgId, orgId), eq(opsServices.monitoringEnabled, true)));
+  return row?.used ?? 0;
+}
+
+/** How many total services the workspace has registered (monitored or not). */
+export async function countServices(tx: DbTransaction, orgId: string) {
+  const [row] = await tx
+    .select({ used: count() })
+    .from(opsServices)
+    .where(eq(opsServices.orgId, orgId));
+  return row?.used ?? 0;
+}
+
+/** How many PDF runbooks users have uploaded to the workspace (excludes repo-synced docs). */
+export async function countUploadedDocuments(tx: DbTransaction, orgId: string) {
+  const [row] = await tx
+    .select({ used: count() })
+    .from(documents)
+    .where(and(eq(documents.orgId, orgId), isNull(documents.serviceId)));
   return row?.used ?? 0;
 }

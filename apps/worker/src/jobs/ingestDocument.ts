@@ -1,8 +1,10 @@
 import {
   embedChunks,
   generateChunks,
-  markDocumentFailed,
+  InvalidInputError,
   markDocumentIndexed,
+  MAX_CHUNKS_PER_DOCUMENT,
+  MAX_PDF_PAGES,
   processPdf,
   saveDocumentChunks,
 } from "@viggilan/core";
@@ -20,9 +22,27 @@ export async function ingestDocument(params: IngestDocumentParams): Promise<{
   const { documentUrl, documentId, orgId } = params;
 
   try {
-    // 1. Parse PDF directly from public documentUrl, split into chunks, and embed
+    // 1. Parse PDF and enforce page/chunk limits before spending embedding tokens
     const pages = await processPdf(documentUrl, documentId);
+    if (pages.length === 0) {
+      throw new InvalidInputError("PDF contains no readable pages.");
+    }
+    if (pages.length > MAX_PDF_PAGES) {
+      throw new InvalidInputError(
+        `PDF has ${pages.length} pages, which exceeds the ${MAX_PDF_PAGES}-page limit.`
+      );
+    }
+
     const chunks = await generateChunks(pages);
+    if (chunks.length === 0) {
+      throw new InvalidInputError("PDF contains no extractable text.");
+    }
+    if (chunks.length > MAX_CHUNKS_PER_DOCUMENT) {
+      throw new InvalidInputError(
+        `PDF produced ${chunks.length} chunks, which exceeds the ${MAX_CHUNKS_PER_DOCUMENT}-chunk limit.`
+      );
+    }
+
     const embeddings = await embedChunks(orgId, chunks);
 
     if (embeddings.length !== chunks.length) {

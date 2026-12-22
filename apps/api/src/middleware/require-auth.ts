@@ -41,6 +41,14 @@ export async function requireAuth(
       return;
     }
 
+    if (!session.user.emailVerified) {
+      res.status(403).json({
+        error: "Please verify your email address before continuing.",
+        code: "EMAIL_NOT_VERIFIED",
+      });
+      return;
+    }
+
     const requestedOrgId = req.header("x-org-id");
 
     const rows = await withUserContext(session.user.id, (tx) =>

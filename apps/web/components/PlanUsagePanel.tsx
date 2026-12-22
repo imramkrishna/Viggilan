@@ -95,6 +95,20 @@ export function PlanUsagePanel() {
             count={usage.monitoredServices}
             hint="Services whose logs Viggilan watches to open incidents automatically."
           />
+          {usage.services && (
+            <UsageBar
+              label="Registered services"
+              count={usage.services}
+              hint="Total services in this workspace, including ones with monitoring turned off."
+            />
+          )}
+          {usage.documents && (
+            <UsageBar
+              label="Uploaded runbooks"
+              count={usage.documents}
+              hint="PDF runbooks uploaded to this workspace. Repo docs synced from GitHub don't count against this."
+            />
+          )}
         </div>
       )}
     </Card>

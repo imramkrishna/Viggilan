@@ -1,5 +1,11 @@
 import { withOrgContext } from "../db";
-import { countInvestigations, countMonitoredServices, readOrgPlan } from "./counts";
+import {
+  countInvestigations,
+  countMonitoredServices,
+  countServices,
+  countUploadedDocuments,
+  readOrgPlan,
+} from "./counts";
 import { currentPeriod } from "./period";
 import { PLANS } from "./plans";
 
@@ -18,6 +24,14 @@ export async function getPlanUsage(orgId: string) {
       monitoredServices: {
         used: await countMonitoredServices(tx, orgId),
         limit: PLANS[plan].monitoredServices,
+      },
+      services: {
+        used: await countServices(tx, orgId),
+        limit: PLANS[plan].maxServices,
+      },
+      documents: {
+        used: await countUploadedDocuments(tx, orgId),
+        limit: PLANS[plan].maxDocuments,
       },
     };
   });

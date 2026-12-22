@@ -27,6 +27,21 @@ const markdownSplitter = RecursiveCharacterTextSplitter.fromLanguage("markdown",
 });
 
 /**
+ * True when the buffer starts with the standard PDF header (`%PDF-`).
+ * Prevents spoofed `Content-Type: application/pdf` uploads from reaching storage or ingestion.
+ */
+export function isPdfBuffer(buffer: Buffer | Uint8Array): boolean {
+  return (
+    buffer.length >= 5 &&
+    buffer[0] === 0x25 && // %
+    buffer[1] === 0x50 && // P
+    buffer[2] === 0x44 && // D
+    buffer[3] === 0x46 && // F
+    buffer[4] === 0x2d    // -
+  );
+}
+
+/**
  * Generates a deterministic 64-character SHA-256 hex digest of document content.
  */
 export function computeContentHash(content: string | Buffer): string {

@@ -18,6 +18,7 @@ import {
 } from "../../src/db";
 import { PlanLimitError } from "../../src/errors";
 import { createIncident } from "../../src/incidents/queries";
+import { saveDocument } from "../../src/runbooks/queries";
 import { upsertOpsService } from "../../src/services/queries";
 import {
   checkInvestigationAllowed,
@@ -222,6 +223,42 @@ describe.skipIf(!dbReady)("monitored services limit", () => {
     );
     await expect(saveService(orgId, "checkout-api", true)).resolves.toMatchObject({ monitoringEnabled: true });
     expect((await getPlanUsage(orgId)).monitoredServices).toEqual({ used: 1, limit: 1 });
+  });
+
+  it("caps total registered services and uploaded documents on the Free plan", async () => {
+    const orgId = await newOrg("free");
+    await saveService(orgId, "svc-1", false);
+    await saveService(orgId, "svc-2", false);
+    await saveService(orgId, "svc-3", false);
+
+    await expect(saveService(orgId, "svc-4", false)).rejects.toBeInstanceOf(PlanLimitError);
+    // Updating an existing service still works at the cap.
+    await expect(saveService(orgId, "svc-3", false)).resolves.toMatchObject({ name: "svc-3" });
+    expect((await getPlanUsage(orgId)).services).toEqual({ used: 3, limit: 3 });
+
+    for (let i = 0; i < 5; i++) {
+      await saveDocument({
+        orgId,
+        userId: null as unknown as string,
+        name: `runbook-${i}.pdf`,
+        mimeType: "application/pdf",
+        size: 1024,
+        storageKey: `runbook-${i}.pdf`,
+        contentHash: `${orgId.slice(0, 8)}-hash-${i}`,
+      });
+    }
+    await expect(
+      saveDocument({
+        orgId,
+        userId: null as unknown as string,
+        name: "runbook-overflow.pdf",
+        mimeType: "application/pdf",
+        size: 1024,
+        storageKey: "runbook-overflow.pdf",
+        contentHash: `${orgId.slice(0, 8)}-hash-overflow`,
+      })
+    ).rejects.toBeInstanceOf(PlanLimitError);
+    expect((await getPlanUsage(orgId)).documents).toEqual({ used: 5, limit: 5 });
   });
 });
 

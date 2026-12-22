@@ -1,4 +1,5 @@
 import { InvalidInputError } from "../errors";
+import { MAX_REPO_DOC_BYTES, MAX_REPO_DOCS_PER_SERVICE } from "../usage/plans";
 import { createOctokit, parseGitHubRepo, type GitHubRepo } from "./client";
 
 export async function fetchGitHubFileContent(params: {
@@ -108,6 +109,56 @@ export async function fetchGitHubBlob(params: {
   const octokit = createOctokit(params.githubToken);
   const { data } = await octokit.rest.git.getBlob({ owner, repo, file_sha: params.sha });
   return Buffer.from(data.content, "base64").toString("utf-8");
+}
+
+export type RepoMarkdownFile = {
+  path: string;
+  sha: string;
+  size?: number;
+};
+
+function repoDocPriority(filePath: string): number {
+  if (!filePath.includes("/")) {
+    return filePath.toLowerCase() === "readme.md" ? 0 : 1;
+  }
+  return 2;
+}
+
+/**
+ * Filters and caps a repo's markdown files before fetching/embedding so a huge repo
+ * can't generate unbounded embedding requests. Keeps root README.md and root docs first.
+ */
+export function selectSyncableRepoDocs(
+  files: RepoMarkdownFile[],
+  limits: { maxFiles?: number; maxBytes?: number } = {}
+): {
+  selected: RepoMarkdownFile[];
+  skippedTooLarge: number;
+  skippedOverLimit: number;
+} {
+  const maxFiles = limits.maxFiles ?? MAX_REPO_DOCS_PER_SERVICE;
+  const maxBytes = limits.maxBytes ?? MAX_REPO_DOC_BYTES;
+
+  const withinSize: RepoMarkdownFile[] = [];
+  let skippedTooLarge = 0;
+
+  for (const file of files) {
+    if (typeof file.size === "number" && file.size > maxBytes) {
+      skippedTooLarge++;
+      continue;
+    }
+    withinSize.push(file);
+  }
+
+  withinSize.sort((a, b) => {
+    const diff = repoDocPriority(a.path) - repoDocPriority(b.path);
+    return diff !== 0 ? diff : a.path.localeCompare(b.path);
+  });
+
+  const selected = withinSize.slice(0, maxFiles);
+  const skippedOverLimit = Math.max(0, withinSize.length - selected.length);
+
+  return { selected, skippedTooLarge, skippedOverLimit };
 }
 
 /** The file's page on github.com, e.g. https://github.com/acme/checkout/blob/main/docs/rollback.md */

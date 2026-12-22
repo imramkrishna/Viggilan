@@ -1,8 +1,12 @@
-import { Worker } from "bullmq";
+import { UnrecoverableError, Worker } from "bullmq";
+import {
+  InvalidInputError,
+  markDocumentFailed,
+  PlanLimitError,
+} from "@viggilan/core";
 import { redisConnection } from "../config/redis";
 import { INJESTION_QUEUE, type IngestionJobData } from "../queues/types";
 import { ingestDocument } from "../jobs/ingestDocument";
-import { markDocumentFailed } from "@viggilan/core";
 
 export const injestionWorker = new Worker<IngestionJobData>(
   INJESTION_QUEUE,
@@ -20,6 +24,9 @@ export const injestionWorker = new Worker<IngestionJobData>(
         attemptsMade: job.attemptsMade,
         error,
       });
+      if (error instanceof InvalidInputError || error instanceof PlanLimitError) {
+        throw new UnrecoverableError(error.message);
+      }
       throw error;
     }
   },
@@ -38,10 +45,12 @@ injestionWorker.on("failed", async (job, err) => {
   if (!job) return;
 
   const maxAttempts = job.opts.attempts ?? 2;
-  const isFinalFailure = job?.attemptsMade >= maxAttempts;
+  const isUnrecoverable =
+    err instanceof UnrecoverableError || err.name === "UnrecoverableError";
+  const isFinalFailure = isUnrecoverable || job.attemptsMade >= maxAttempts;
   if (isFinalFailure) {
     console.error(
-      `[Worker] Failed ingestion job ${job?.id} for document ${job?.data.documentId}:`,
+      `[Worker] Failed ingestion job ${job.id} for document ${job.data.documentId}:`,
       err.message,
     );
     await markDocumentFailed(job.data.orgId, job.data.documentId, err.message);

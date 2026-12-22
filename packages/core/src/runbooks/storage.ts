@@ -1,4 +1,9 @@
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
 
 export const S3 = new S3Client({
   region: "auto",
@@ -57,4 +62,16 @@ export async function getFileTextFromS3(params: {
     throw new Error(`Empty S3 body for key: ${params.key}`);
   }
   return response.Body.transformToString("utf-8");
+}
+
+export async function deleteFileFromS3(params: {
+  bucket: string;
+  key: string;
+}): Promise<void> {
+  await S3.send(
+    new DeleteObjectCommand({
+      Bucket: params.bucket,
+      Key: params.key,
+    })
+  );
 }

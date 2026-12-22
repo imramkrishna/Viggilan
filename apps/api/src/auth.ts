@@ -11,6 +11,7 @@ import {
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
+import { sendVerificationEmail } from "./email";
 
 export const webOrigins = (process.env.WEB_URL ?? "http://localhost:3000")
   .split(",")
@@ -40,11 +41,24 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
+    requireEmailVerification: true,
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      await sendVerificationEmail({
+        to: user.email,
+        name: user.name,
+        url,
+      });
+    },
   },
   account: {
     accountLinking: {
       enabled: true,
       trustedProviders: ["github"],
+      requireLocalEmailVerified: true,
     },
   },
   socialProviders: {

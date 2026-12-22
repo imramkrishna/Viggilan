@@ -123,6 +123,8 @@ export interface PlanUsage {
   /** One incident counts once, however many follow-up questions are asked about it. */
   investigations: UsageCount;
   monitoredServices: UsageCount;
+  services?: UsageCount;
+  documents?: UsageCount;
 }
 
 /** The result shown next to a "Test connection" button. */
@@ -145,6 +147,18 @@ export interface EvaluationResult {
   timeline: string[];
 }
 
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {
     ...init,
@@ -157,7 +171,11 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || data?.message || `Request failed (${res.status})`);
+    throw new ApiError(
+      data?.error || data?.message || `Request failed (${res.status})`,
+      res.status,
+      typeof data?.code === "string" ? data.code : undefined
+    );
   }
   return data as T;
 }
@@ -182,7 +200,19 @@ export function signInEmail(email: string, password: string) {
 }
 
 export function signUpEmail(name: string, email: string, password: string) {
-  return post("/api/auth/sign-up/email", { name, email, password });
+  return post<{ token: string | null }>("/api/auth/sign-up/email", {
+    name,
+    email,
+    password,
+    callbackURL: `${window.location.origin}/dashboard`,
+  });
+}
+
+export function resendVerificationEmail(email: string) {
+  return post<{ status: boolean }>("/api/auth/send-verification-email", {
+    email,
+    callbackURL: `${window.location.origin}/dashboard`,
+  });
 }
 
 /** Starts a GitHub OAuth flow and sends the browser to GitHub. */

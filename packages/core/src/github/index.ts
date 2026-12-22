@@ -6,6 +6,8 @@ export {
   fetchGitHubFileContent,
   githubFileUrl,
   listRepoMarkdownFiles,
+  selectSyncableRepoDocs,
+  type RepoMarkdownFile,
 } from "./files";
 export {
   clearOrgGitHubError,

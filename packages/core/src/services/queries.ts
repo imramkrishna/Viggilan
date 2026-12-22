@@ -13,7 +13,7 @@ import {
   type PlatformConfig,
 } from "../db";
 import { InvalidInputError } from "../errors";
-import { assertCanMonitorService } from "../usage/monitoring";
+import { assertCanMonitorService, assertCanRegisterService } from "../usage/monitoring";
 
 export async function getOrgGitHubToken(
   orgId: string,
@@ -216,9 +216,13 @@ export async function upsertOpsService(params: {
       }
     }
 
+    const trimmedName = params.name.trim();
+    // Cap total registered services (including unmonitored ones that trigger repo doc sync).
+    await assertCanRegisterService(tx, params.orgId, trimmedName);
+
     // Throws when turning monitoring on for one more service would go over the plan (Spec 15).
     if (params.monitoringEnabled) {
-      await assertCanMonitorService(tx, params.orgId, params.name.trim());
+      await assertCanMonitorService(tx, params.orgId, trimmedName);
     }
 
     const fields = {

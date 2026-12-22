@@ -10,6 +10,7 @@ import {
   getOrgGitHubStatus,
   getOrgGitHubToken,
   githubFileUrl,
+  InvalidInputError,
   isGitHubAuthError,
   listOpsServices,
   listOrgIds,
@@ -17,7 +18,11 @@ import {
   listRepoMarkdownFiles,
   markDocumentFailed,
   markOrgGitHubError,
+  MAX_CHUNKS_PER_DOCUMENT,
+  MAX_REPO_DOC_BYTES,
   replaceDocumentChunks,
+  selectSyncableRepoDocs,
+  type RepoMarkdownFile,
 } from "@viggilan/core";
 import { queueDocsSync } from "../queues";
 
@@ -40,8 +45,6 @@ type DocsSource = {
   branch: string;
   githubToken?: string;
 };
-
-type RepoFile = { path: string; sha: string; size?: number };
 
 /**
  * Brings one service's repo docs up to date: indexes new and changed .md files (at the repo root
@@ -67,9 +70,9 @@ export async function syncRepoDocs({ orgId, serviceId }: { orgId: string; servic
     githubToken: await getOrgGitHubToken(orgId),
   };
   // Auth errors won't heal on retry: record them so the UI prompts a reconnect, and finish cleanly.
-  let files: RepoFile[];
+  let allFiles: RepoMarkdownFile[];
   try {
-    files = await listRepoMarkdownFiles({
+    allFiles = await listRepoMarkdownFiles({
       repoUrl: source.repoUrl,
       branch: source.branch,
       githubToken: source.githubToken,
@@ -84,6 +87,13 @@ export async function syncRepoDocs({ orgId, serviceId }: { orgId: string; servic
     throw err;
   }
   await clearOrgGitHubError(orgId);
+
+  const { selected: files, skippedTooLarge, skippedOverLimit } = selectSyncableRepoDocs(allFiles);
+  if (skippedTooLarge > 0 || skippedOverLimit > 0) {
+    console.warn(
+      `[Docs] ${service.name}: skipped ${skippedTooLarge} oversized file(s) and ${skippedOverLimit} file(s) over the per-service cap.`
+    );
+  }
 
   const storedByPath = new Map(stored.map((doc) => [doc.sourcePath, doc]));
   let indexed = 0;
@@ -106,7 +116,7 @@ export async function syncRepoDocs({ orgId, serviceId }: { orgId: string; servic
  * Indexes the file's current version. If that fails, the doc is marked failed but keeps its
  * old chunks, and its SHA stays the old one, so the next sync tries again.
  */
-async function indexFile(source: DocsSource, file: RepoFile, documentId?: string) {
+async function indexFile(source: DocsSource, file: RepoMarkdownFile, documentId?: string) {
   const sourceUrl = githubFileUrl(source.repoUrl, source.branch, file.path);
   documentId ??= await createRepoDocument({
     orgId: source.orgId,
@@ -122,13 +132,25 @@ async function indexFile(source: DocsSource, file: RepoFile, documentId?: string
       sha: file.sha,
       githubToken: source.githubToken,
     });
+    if (Buffer.byteLength(text, "utf8") > MAX_REPO_DOC_BYTES) {
+      throw new InvalidInputError(
+        `File exceeds the ${Math.round(MAX_REPO_DOC_BYTES / 1024)} KB size limit.`
+      );
+    }
+
     const chunks = await generateMarkdownChunks(text, {
       documentId,
       documentName: file.path,
       sourceUrl,
       mimeType: "text/markdown",
     });
-    const embeddings = await embedChunks(source.orgId, chunks);
+    if (chunks.length > MAX_CHUNKS_PER_DOCUMENT) {
+      throw new InvalidInputError(
+        `File produced ${chunks.length} chunks, which exceeds the ${MAX_CHUNKS_PER_DOCUMENT}-chunk limit.`
+      );
+    }
+
+    const embeddings = chunks.length > 0 ? await embedChunks(source.orgId, chunks) : [];
     await replaceDocumentChunks({
       orgId: source.orgId,
       documentId,

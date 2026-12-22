@@ -5,6 +5,7 @@ import {
   withOrgContext,
   type ChunkMetadata,
 } from "../db";
+import { assertCanUploadDocument } from "../usage/documents";
 
 export async function checkIfDocumentExists(
   orgId: string,
@@ -39,6 +40,9 @@ export async function saveDocument(params: {
   contentHash?: string;
 }): Promise<string> {
   return withOrgContext(params.orgId, async (tx) => {
+    // Re-check under the org row lock so concurrent uploads can't race past the plan limit.
+    await assertCanUploadDocument(tx, params.orgId);
+
     const inserted = await tx
       .insert(documents)
       .values({
