@@ -25,6 +25,7 @@
     "@langchain/openai": "^1.8.0",
     "@langchain/textsplitters": "^1.0.2",
     "@octokit/rest": "^22.0.1",
+    "dodopayments": "^2.68.0",
     "drizzle-orm": "^0.45.4",
     "google-auth-library": "^11.3.4",
     "langchain": "^1.6.0",

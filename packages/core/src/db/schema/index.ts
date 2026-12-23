@@ -6,3 +6,4 @@ export * from "./chats";
 export * from "./integrations";
 export * from "./services";
 export * from "./usage";
+export * from "./billing";
