@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { billingRouter } from "./billing";
 import { chatsRouter } from "./chats";
 import { docsRouter } from "./docs";
 import { incidentsRouter } from "./incidents";
@@ -14,3 +15,4 @@ apiRouter.use("/docs", docsRouter);
 apiRouter.use("/incidents", incidentsRouter);
 apiRouter.use("/ops", opsRouter);
 apiRouter.use("/usage", usageRouter);
+apiRouter.use("/billing", billingRouter);

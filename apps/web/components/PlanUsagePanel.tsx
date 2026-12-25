@@ -5,8 +5,30 @@ import { Gauge } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { Notice } from "@/components/ui/Notice";
-import { getUsage, type PlanUsage, type UsageCount } from "@/lib/api";
+import {
+  changePlan,
+  getUsage,
+  openBillingPortal,
+  startCheckout,
+  type PaidPlan,
+  type PlanUsage,
+  type UsageCount,
+} from "@/lib/api";
 import { formatResetDate, isUsedUp, PLAN_LABEL } from "@/lib/usage";
+
+/**
+ * Dodo's webhook changes the plan a few seconds after a checkout or a switch. This reloads usage
+ * every 2 seconds, 8 times (about 16 seconds), until the plan is no longer `oldPlan`.
+ * Returns the new usage, or null if the plan never changed.
+ */
+async function waitForPlanChange(oldPlan: string) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const usage = await getUsage().catch(() => null);
+    if (usage && usage.plan !== oldPlan) return usage;
+  }
+  return null;
+}
 
 /** The accent color while there's room, amber from 80%, red when nothing is left. */
 function barColor(count: UsageCount) {
@@ -61,10 +83,19 @@ function UsageSkeleton() {
   );
 }
 
-/** The workspace's plan, one bar for each limit, and when the investigation count resets. No costs. */
-export function PlanUsagePanel() {
+interface PlanUsagePanelProps {
+  isAdmin: boolean;
+  /** Dodo just sent the browser back from checkout (`?billing=returning`). */
+  returningFromCheckout: boolean;
+}
+
+/** The workspace's plan, one bar for each limit, and the billing buttons. No costs. */
+export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePanelProps) {
   const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [billingError, setBillingError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(returningFromCheckout);
 
   useEffect(() => {
     getUsage()
@@ -72,12 +103,79 @@ export function PlanUsagePanel() {
       .catch((err) => setError(err instanceof Error ? err.message : "Couldn't load usage."));
   }, []);
 
+  // Back from Dodo's checkout. Landing here doesn't prove a payment: only Dodo's webhook
+  // changes the plan, and it can arrive a few seconds after the redirect. So wait for it.
+  useEffect(() => {
+    if (!returningFromCheckout) return;
+    waitForPlanChange("free").then((updated) => {
+      if (updated) setUsage(updated);
+      else setBillingError("Dodo hasn't confirmed your payment yet. Refresh this page in a minute.");
+      setConfirming(false);
+    });
+  }, [returningFromCheckout]);
+
+  async function upgrade(plan: PaidPlan) {
+    setBusy(true);
+    setBillingError(null);
+    try {
+      window.location.href = await startCheckout(plan); // leave for Dodo's checkout page
+    } catch (err) {
+      setBillingError(err instanceof Error ? err.message : "Couldn't start checkout.");
+      setBusy(false);
+    }
+  }
+
+  async function switchPlan() {
+    if (!usage) return;
+    const newPlan = usage.plan === "pro" ? "team" : "pro";
+    const ok = window.confirm(
+      `Switch to ${PLAN_LABEL[newPlan]}? Dodo charges or credits the prorated difference right away.`
+    );
+    if (!ok) return;
+
+    setBusy(true);
+    setBillingError(null);
+    try {
+      await changePlan(newPlan);
+      setConfirming(true);
+      const updated = await waitForPlanChange(usage.plan);
+      if (updated) setUsage(updated);
+      else setBillingError("Dodo hasn't confirmed the switch yet. Refresh this page in a minute.");
+    } catch (err) {
+      setBillingError(err instanceof Error ? err.message : "Couldn't switch plans.");
+    }
+    setConfirming(false);
+    setBusy(false);
+  }
+
+  async function manageBilling() {
+    setBusy(true);
+    setBillingError(null);
+    try {
+      window.location.href = await openBillingPortal(); // leave for Dodo's customer portal
+    } catch (err) {
+      setBillingError(err instanceof Error ? err.message : "Couldn't open billing.");
+      setBusy(false);
+    }
+  }
+
+  const subscription = usage?.subscription;
+
   return (
     <Card
       title="Plan & usage"
       description="What this workspace's plan includes, and how much of it is used. Every member shares it."
       icon={Gauge}
-      actions={usage && <Badge tone="accent">{PLAN_LABEL[usage.plan]} plan</Badge>}
+      actions={
+        usage && (
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            {subscription?.cancelAtPeriodEnd && subscription.currentPeriodEnd && (
+              <Badge tone="warning">Cancels on {formatResetDate(subscription.currentPeriodEnd)}</Badge>
+            )}
+            <Badge tone="accent">{PLAN_LABEL[usage.plan]} plan</Badge>
+          </div>
+        )
+      }
     >
       {error ? (
         <Notice tone="error">{error}</Notice>
@@ -85,6 +183,15 @@ export function PlanUsagePanel() {
         <UsageSkeleton />
       ) : (
         <div className="space-y-6">
+          {confirming && (
+            <Notice tone="info">Waiting for Dodo to confirm… This usually takes a few seconds.</Notice>
+          )}
+          {(subscription?.status === "on_hold" || subscription?.status === "past_due") && (
+            <Notice tone="warning">
+              Your last renewal payment failed, and Dodo is retrying it. An admin can update the payment
+              method under Manage billing to keep the paid plan.
+            </Notice>
+          )}
           <UsageBar
             label="Investigations this month"
             count={usage.investigations}
@@ -108,6 +215,36 @@ export function PlanUsagePanel() {
               count={usage.documents}
               hint="PDF runbooks uploaded to this workspace. Repo docs synced from GitHub don't count against this."
             />
+          )}
+
+          {/* Hidden while waiting: the plan still reads Free, and a second checkout would mean a second subscription. */}
+          {!confirming && (
+            <div className="space-y-3 border-t border-white/[0.06] pt-5">
+              {!isAdmin ? (
+                <p className="text-[12.5px] leading-relaxed text-subtle">
+                  Only workspace admins can change the plan or manage billing.
+                </p>
+              ) : usage.plan === "free" ? (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={() => upgrade("pro")}>
+                    Upgrade to Pro
+                  </button>
+                  <button type="button" className="btn btn-outline" disabled={busy} onClick={() => upgrade("team")}>
+                    Upgrade to Team
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-outline" disabled={busy} onClick={switchPlan}>
+                    Switch to {usage.plan === "pro" ? "Team" : "Pro"}
+                  </button>
+                  <button type="button" className="btn btn-ghost" disabled={busy} onClick={manageBilling}>
+                    Manage billing & invoices
+                  </button>
+                </div>
+              )}
+              {billingError && <Notice tone="error">{billingError}</Notice>}
+            </div>
           )}
         </div>
       )}

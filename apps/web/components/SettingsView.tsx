@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   CircleCheck,
   CircleDashed,
@@ -47,7 +48,9 @@ const ROLE_LABEL: Record<AuthUser["role"], string> = {
 };
 
 export function SettingsView({ user }: { user: AuthUser }) {
-  const [section, setSection] = useState<Section>("profile");
+  // Dodo sends admins back here after checkout with ?billing=returning: open straight on the plan.
+  const returningFromCheckout = useSearchParams().get("billing") === "returning";
+  const [section, setSection] = useState<Section>(returningFromCheckout ? "plan" : "profile");
 
   return (
     <div className="space-y-6">
@@ -59,7 +62,9 @@ export function SettingsView({ user }: { user: AuthUser }) {
         className="w-fit"
       />
       {section === "profile" && <ProfileSection user={user} />}
-      {section === "plan" && <PlanUsagePanel />}
+      {section === "plan" && (
+        <PlanUsagePanel isAdmin={user.role === "admin"} returningFromCheckout={returningFromCheckout} />
+      )}
       {section !== "profile" && section !== "plan" && (
         <IntegrationsSettingsPanel key={section} provider={section} />
       )}

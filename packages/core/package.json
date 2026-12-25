@@ -13,7 +13,8 @@
     "./logs": "./src/logs/index.ts",
     "./incidents": "./src/incidents/index.ts",
     "./chats": "./src/chats/index.ts",
-    "./usage": "./src/usage/index.ts"
+    "./usage": "./src/usage/index.ts",
+    "./billing": "./src/billing/index.ts"
   },
   "scripts": {
     "db:generate": "drizzle-kit generate",

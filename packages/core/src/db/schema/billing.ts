@@ -2,15 +2,17 @@ import { boolean, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-c
 import { orgs } from "./tenancy";
 
 /**
- * Lifecycle states mirrored from Dodo Payments subscription events.
- * Note: `orgs.plan` remains the fast runtime enforcement cache (`free` | `pro` | `team`);
- * a `cancelled` subscription with `cancelAtPeriodEnd = true` keeps its paid `orgs.plan`
- * until Dodo emits `subscription.expired`.
+ * Dodo Payments' subscription statuses, stored exactly as Dodo sends them.
+ * Note: `orgs.plan` remains the fast runtime enforcement cache (`free` | `pro` | `team`), set by
+ * `planAfter` in `billing/webhooks.ts`. Cancelling at period end keeps the status `active`
+ * (with `cancelAtPeriodEnd = true`) until the period ends, so paid limits last until then.
  */
 export const SUBSCRIPTION_STATUSES = [
   "pending",
   "active",
   "on_hold",
+  "past_due",
+  "paused",
   "cancelled",
   "expired",
   "failed",
