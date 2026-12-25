@@ -7,7 +7,7 @@ process.env.DODO_PAYMENTS_API_KEY = "test_api_key";
 process.env.DODO_PAYMENTS_WEBHOOK_KEY = `whsec_${WEBHOOK_SECRET.toString("base64")}`;
 process.env.DODO_PRO_PRODUCT_ID = "pdt_pro";
 process.env.DODO_TEAM_PRODUCT_ID = "pdt_team";
-const { dodo, planAfter, planForProductId, productIdForPlan } = await import("../../src/billing");
+const { planAfter, planForProductId, productIdForPlan, verifyDodoWebhook } = await import("../../src/billing");
 
 /** Signs a body the way Dodo does (Standard Webhooks): HMAC-SHA256 over "id.timestamp.body". */
 function signedHeaders(body: string) {
@@ -17,22 +17,22 @@ function signedHeaders(body: string) {
   return { "webhook-id": id, "webhook-timestamp": timestamp, "webhook-signature": `v1,${signature}` };
 }
 
-describe("webhook signature check", () => {
+describe("verifyDodoWebhook", () => {
   const body = '{"type": "subscription.active", "timestamp": "2026-12-25T10:00:00Z", "data": {}}';
 
   it("accepts the exact body Dodo signed", () => {
-    expect(dodo.webhooks.unwrap(body, { headers: signedHeaders(body) }).type).toBe("subscription.active");
+    expect(verifyDodoWebhook(body, signedHeaders(body)).type).toBe("subscription.active");
   });
 
   it("rejects the same JSON re-serialized, which is why express.json() must not run first", () => {
     const reserialized = JSON.stringify(JSON.parse(body));
     expect(reserialized).not.toBe(body);
-    expect(() => dodo.webhooks.unwrap(reserialized, { headers: signedHeaders(body) })).toThrow();
+    expect(() => verifyDodoWebhook(reserialized, signedHeaders(body))).toThrow();
   });
 
   it("rejects a forged signature", () => {
     const headers = { ...signedHeaders(body), "webhook-signature": "v1,bm90LWEtc2lnbmF0dXJl" };
-    expect(() => dodo.webhooks.unwrap(body, { headers })).toThrow();
+    expect(() => verifyDodoWebhook(body, headers)).toThrow();
   });
 });
 

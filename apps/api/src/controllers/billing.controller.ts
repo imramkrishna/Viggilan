@@ -4,7 +4,7 @@ import {
   changeWorkspacePlan,
   createBillingPortal,
   createCheckout,
-  dodo,
+  verifyDodoWebhook,
 } from "@viggilan/core/billing";
 import { webOrigins } from "../auth";
 import { sendError } from "./sendError";
@@ -67,12 +67,10 @@ export async function dodoWebhookController(req: Request, res: Response) {
   let event;
   try {
     // req.body is the raw Buffer from express.raw(): the signature covers the exact bytes Dodo sent.
-    event = dodo.webhooks.unwrap(req.body.toString(), {
-      headers: {
-        "webhook-id": webhookId,
-        "webhook-signature": req.header("webhook-signature") ?? "",
-        "webhook-timestamp": req.header("webhook-timestamp") ?? "",
-      },
+    event = verifyDodoWebhook(req.body.toString(), {
+      "webhook-id": webhookId,
+      "webhook-signature": req.header("webhook-signature") ?? "",
+      "webhook-timestamp": req.header("webhook-timestamp") ?? "",
     });
   } catch (error) {
     console.warn(`Rejected Dodo webhook ${webhookId}: invalid signature`, error);

@@ -2,7 +2,18 @@ import { eq } from "drizzle-orm";
 import type { Subscription, UnwrapWebhookEvent } from "dodopayments/resources";
 import { billingWebhookEvents, orgs, withOrgContext, workspaceSubscriptions, type PlanName } from "../db";
 import { lockOrgPlan } from "../usage/counts";
-import { planForProductId } from "./dodo";
+import { dodo, planForProductId } from "./dodo";
+
+/**
+ * Checks a webhook really came from Dodo and returns its event. Throws if the signature doesn't match.
+ * Pass the raw body, never re-serialized JSON: the signature covers the exact bytes Dodo sent.
+ */
+export function verifyDodoWebhook(
+  rawBody: string,
+  headers: { "webhook-id": string; "webhook-signature": string; "webhook-timestamp": string }
+) {
+  return dodo.webhooks.unwrap(rawBody, { headers });
+}
 
 /**
  * The plan a subscription's status gives the workspace. It goes by the status, not the event's
