@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Mail } from "lucide-react";
 import { GitHubIcon, GITHUB_URL } from "@/components/Icons";
-import { SITE } from "@/lib/site";
+import { mailtoLink, SITE } from "@/lib/site";
 
 const COLUMNS: { heading: string; links: { href: string; label: string; external?: boolean }[] }[] = [
   {
@@ -17,6 +18,7 @@ const COLUMNS: { heading: string; links: { href: string; label: string; external
     heading: "Company",
     links: [
       { href: "/about", label: "About" },
+      { href: "/contact", label: "Contact" },
       { href: SITE.owner.website, label: "Ram Krishna Yadav", external: true },
       { href: GITHUB_URL, label: "GitHub", external: true },
     ],
@@ -50,6 +52,13 @@ export function SiteFooter() {
               <span className="text-[15px] font-semibold text-fg-strong">{SITE.name}</span>
             </Link>
             <p className="mt-3 max-w-[320px] text-[13.5px] leading-relaxed text-muted">{SITE.tagline}</p>
+            <a
+              href={mailtoLink()}
+              className="mt-3 flex w-fit items-center gap-2 text-[13.5px] text-muted transition-colors hover:text-fg-strong"
+            >
+              <Mail className="h-3.5 w-3.5" aria-hidden="true" />
+              {SITE.email}
+            </a>
             <a
               href={GITHUB_URL}
               target="_blank"

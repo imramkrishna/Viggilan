@@ -6,6 +6,7 @@
    surface, except `faint`, which is for decoration only. */
 @theme {
   --color-ink: #07080a; /* marketing pages */
+  --color-panel: #0c0d10; /* opaque cards on ink */
   --color-canvas: #17181b; /* app background */
   --color-sidebar: #121316;
   --color-surface: #1d1f24; /* cards, dialogs */

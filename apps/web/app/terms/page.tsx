@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalLayout, LegalList, OwnerLink, type LegalSection } from "@/components/legal/LegalLayout";
-import { MAX_RUNS_PER_INCIDENT, REFUND_MAX_INVESTIGATIONS, REFUND_WINDOW_DAYS } from "@/lib/pricing";
+import { EmailLink, LegalLayout, LegalList, OwnerLink, type LegalSection } from "@/components/legal/LegalLayout";
+import { MAX_RUNS_PER_INCIDENT, planById, REFUND_MAX_INVESTIGATIONS, REFUND_WINDOW_DAYS } from "@/lib/pricing";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -138,8 +138,9 @@ const SECTIONS: LegalSection[] = [
         <LegalList
           items={[
             <>
-              <strong className="font-medium text-fg">Prices:</strong> Free is $0. Pro is $29 USD per month.
-              Team is $99 USD per month. Current prices and limits are always shown on our{" "}
+              <strong className="font-medium text-fg">Prices:</strong> Free is $0. Pro is ${planById("pro").priceUsd} USD
+              per month. Team is ${planById("team").priceUsd} USD per month. Custom plans are priced by written
+              agreement. Current prices and limits are always shown on our{" "}
               <Link href="/pricing" className="text-fg underline decoration-accent underline-offset-4">pricing page</Link>.
             </>,
             <>
@@ -156,7 +157,7 @@ const SECTIONS: LegalSection[] = [
               <strong className="font-medium text-fg">Refunds:</strong> If you are not satisfied, you may request
               a full refund within {REFUND_WINDOW_DAYS} days of your first payment for a paid plan, provided
               fewer than {REFUND_MAX_INVESTIGATIONS} investigations were used on that plan. Renewal payments are
-              not refundable except where required by law. To request a refund, contact us through <OwnerLink />.
+              not refundable except where required by law. To request a refund, email us at <EmailLink />.
             </>,
             <>
               <strong className="font-medium text-fg">Failed payments:</strong> If a payment fails we may retry it
@@ -293,7 +294,8 @@ const SECTIONS: LegalSection[] = [
     body: (
       <p>
         {SITE.name} is created and owned by <strong className="font-medium text-fg">{SITE.owner.name}</strong>.
-        For questions about these Terms, or any legal request, please reach out through <OwnerLink />.
+        For questions about these Terms, or any legal request, email <EmailLink /> or reach out through{" "}
+        <OwnerLink />.
       </p>
     ),
   },

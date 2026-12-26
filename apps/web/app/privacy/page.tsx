@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { LegalLayout, LegalList, OwnerLink, type LegalSection } from "@/components/legal/LegalLayout";
+import { EmailLink, LegalLayout, LegalList, OwnerLink, type LegalSection } from "@/components/legal/LegalLayout";
 import { SITE } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -206,8 +206,8 @@ const SECTIONS: LegalSection[] = [
     title: "Contact",
     body: (
       <p>
-        Questions or requests about your data? Reach {SITE.owner.name}, creator and owner of {SITE.name},
-        through <OwnerLink />.
+        Questions or requests about your data? Email <EmailLink />, or reach {SITE.owner.name}, creator and
+        owner of {SITE.name}, through <OwnerLink />.
       </p>
     ),
   },

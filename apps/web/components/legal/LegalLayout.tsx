@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { AuroraBackground } from "@/components/AuroraBackground";
 import { SiteFooter } from "@/components/SiteFooter";
-import { SITE } from "@/lib/site";
+import { mailtoLink, SITE } from "@/lib/site";
 
 export interface LegalSection {
   id: string;
@@ -86,6 +86,17 @@ export function LegalList({ items }: { items: ReactNode[] }) {
         <li key={i}>{item}</li>
       ))}
     </ul>
+  );
+}
+
+export function EmailLink() {
+  return (
+    <a
+      href={mailtoLink()}
+      className="font-medium text-fg underline decoration-accent underline-offset-4 hover:text-fg-strong"
+    >
+      {SITE.email}
+    </a>
   );
 }
 

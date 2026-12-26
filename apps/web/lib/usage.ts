@@ -1,10 +1,4 @@
-import type { PlanUsage, UsageCount } from "./api";
-
-export const PLAN_LABEL: Record<PlanUsage["plan"], string> = {
-  free: "Free",
-  pro: "Pro",
-  team: "Team",
-};
+import type { UsageCount } from "./api";
 
 /** Nothing of this limit is left. */
 export function isUsedUp({ used, limit }: UsageCount) {

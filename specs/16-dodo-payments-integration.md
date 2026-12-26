@@ -167,8 +167,8 @@ Matches the billing terms already published in `apps/web/lib/pricing.ts`:
 
 1. In the [Dodo Payments Dashboard](https://app.dodopayments.com) (start in **Test Mode**):
    - Create two monthly recurring subscription products:
-     - **Viggilan Pro** — `$29.00 USD / month` → copy `pdt_...`
-     - **Viggilan Team** — `$99.00 USD / month` → copy `pdt_...`
+     - **Viggilan Pro** — `$19.00 USD / month` → copy `pdt_...`
+     - **Viggilan Team** — `$59.00 USD / month` → copy `pdt_...`
    - Go to **Developer → API Keys** and create a secret key.
    - Go to **Developer → Webhooks** and register `https://<your-api-domain>/api/webhooks/dodo` subscribed to:
      - `subscription.active`
@@ -297,7 +297,7 @@ Create four focused files inside `packages/core/src/billing/`:
    - **If `subscription?.status === "on_hold"`:** Render a warning `Notice` (*"Your renewal payment failed, so this workspace is back on the Free plan."*) with an **Update payment method** button opening the Customer Portal, in place of the Upgrade buttons.
    - **If `subscription?.cancelAtPeriodEnd`:** Show a subtle badge next to the plan name (*"Cancels on \<date\>"*).
    - **For `role === "admin"`:**
-     - On `free`: Show **Upgrade to Pro ($29/mo)** and **Upgrade to Team ($99/mo)** buttons → redirect `window.location.href = url` from `POST /api/billing/checkout`.
+     - On `free`: Show **Upgrade to Pro ($19/mo)** and **Upgrade to Team ($59/mo)** buttons → redirect `window.location.href = url` from `POST /api/billing/checkout`.
      - On `pro` or `team`: Show **Switch to Team / Pro** (`POST /api/billing/change-plan`) and **Manage billing & invoices** (`POST /api/billing/portal`).
    - **For non-admins (`viewer`, `responder`, `lead`):** Hide billing mutation buttons and show *"Ask a workspace admin to change plans or manage billing."*
    - **Checkout Return Polling:** When `useSearchParams()` has `billing=returning`, show a *"Confirming your subscription…"* banner and poll `getUsage()` every 2 seconds (up to 15 seconds) until `usage.plan !== "free"`, then clear the query param.

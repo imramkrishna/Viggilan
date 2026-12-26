@@ -166,7 +166,7 @@ LLM and embedding models live in `packages/core/src/llm/`; usage and plans live 
 
 ## 7. Billing & Dodo Payments Integration (Spec 16)
 
-Viggilan integrates **Dodo Payments** as its Merchant of Record for self-serve workspace subscriptions (`Free` $0/mo, `Pro` $29/mo, `Team` $99/mo). For the full step-by-step guide, SQL policies, and edge-case matrix, see [`specs/16-dodo-payments-integration.md`](./specs/16-dodo-payments-integration.md).
+Viggilan integrates **Dodo Payments** as its Merchant of Record for self-serve workspace subscriptions (`Free` $0/mo, `Pro` $19/mo, `Team` $59/mo). For the full step-by-step guide, SQL policies, and edge-case matrix, see [`specs/16-dodo-payments-integration.md`](./specs/16-dodo-payments-integration.md).
 
 ### 7.1 Core Design Principles
 
@@ -211,7 +211,7 @@ apps/web/
 ### 7.3 Step-by-Step Implementation Checklist
 
 1. **Database & Forced RLS (`packages/core`)** — Generate migration `0014` from `packages/core/src/db/schema/billing.ts`, append `ENABLE` + `FORCE ROW LEVEL SECURITY` (`org_isolation`) on `workspace_subscriptions` (keeping `billing_webhook_events` non-RLS for pre-context `webhook_id` deduplication), and run `pnpm --filter @viggilan/core db:migrate`.
-2. **Dodo Dashboard & `.env`** — Configure `Pro` ($29/mo) and `Team` ($99/mo) recurring products, API key, and `/api/webhooks/dodo` endpoint in Dodo (`test_mode` first), then populate `DODO_PAYMENTS_*` and `DODO_*_PRODUCT_ID` in `.env`.
+2. **Dodo Dashboard & `.env`** — Configure `Pro` ($19/mo) and `Team` ($59/mo) recurring products, API key, and `/api/webhooks/dodo` endpoint in Dodo (`test_mode` first), then populate `DODO_PAYMENTS_*` and `DODO_*_PRODUCT_ID` in `.env`.
 3. **Core State Machine (`packages/core/src/billing/`)** — Implement product-to-plan mapping and `applyDodoWebhookEvent()`, locking `orgs` (`FOR NO KEY UPDATE`), guarding against out-of-order deliveries via `last_webhook_at`, upserting `workspace_subscriptions`, and transitioning `orgs.plan`:
    - The plan follows the subscription's `status` (`planAfter` in `billing/webhooks.ts`), whichever event carries it:
    - `active` → `orgs.plan` = `pro` or `team`, from `product_id`.

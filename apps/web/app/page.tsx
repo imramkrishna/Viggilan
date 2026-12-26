@@ -267,7 +267,7 @@ export default function HomePage() {
           <p className="mt-6 text-center text-[13.5px] text-subtle">
             Prices in USD, billed monthly, cancel anytime. {REFUND_WINDOW_DAYS}-day refund on your first payment.{" "}
             <Link
-              href="/pricing"
+              href="/pricing#compare"
               className="text-muted underline decoration-line-strong underline-offset-4 hover:text-fg-strong"
             >
               Compare plans in detail
