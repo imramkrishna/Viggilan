@@ -97,8 +97,8 @@ sequenceDiagram
     Admin->>API: POST /api/billing/checkout { plan: "pro" }
     API->>Core: Read workspace_subscriptions (check no active sub)
     API->>Dodo: checkoutSessions.create({ product_cart, customer, metadata: { orgId, targetPlan: "pro" }, return_url })
-    Dodo-->>API: { session_id, payment_link }
-    API-->>Admin: 200 { url: payment_link }
+    Dodo-->>API: { session_id, checkout_url }
+    API-->>Admin: 200 { url: checkout_url }
     Admin->>Dodo: Completes payment on hosted checkout
     par Async Server-to-Server Webhook (Source of Truth)
         Dodo->>API: POST /api/webhooks/dodo (raw body + webhook-* headers)
@@ -121,9 +121,10 @@ Matches the billing terms already published in `apps/web/lib/pricing.ts`:
 | :--- | :--- | :--- | :--- | :--- |
 | **`subscription.active`** | `active` | `false` | `pro` or `team` | Map `product_id` → plan, record `current_period_start`/`end`, set `first_paid_at = COALESCE(first_paid_at, now())`. |
 | **`subscription.renewed`** | `active` | `false` | `pro` or `team` | Advance `current_period_start`/`end` for the new billing cycle. |
-| **`subscription.plan_changed`** | `active` | `false` | `pro` or `team` | Re-map new `product_id` → `pro` or `team`; update period dates. |
-| **`subscription.cancelled`** | `cancelled` | `true` | **Unchanged (`pro`/`team`)** | Customer keeps paid limits until the end of the paid period (`current_period_end`). |
-| **`subscription.on_hold`** | `on_hold` | unchanged | **Unchanged (`pro`/`team`)** | Renewal payment failed and Dodo is retrying. Show payment-failure banner in dashboard without killing live incident monitoring mid-shift. |
+| **`subscription.plan_changed`** | `active` | `false` | `pro` or `team` | Re-map new `product_id` → `pro` or `team`; update period dates. Switches are scheduled for the next billing date (`effective_at: "next_billing_date"`), so this lands then. |
+| **`subscription.cancelled`** | `cancelled` | from Dodo | **Unchanged (`pro`/`team`)** | Customer keeps paid limits until the end of the paid period (`current_period_end`), even after "Cancel now" in the portal. `readOrgPlan` (`usage/counts.ts`) treats the workspace as `free` once that date passes. |
+| **`subscription.past_due`** | `past_due` | unchanged | **Unchanged (`pro`/`team`)** | Renewal failed but the grace period (Dodo → Settings → Subscriptions → Subscription Grace Period, off by default) is open while Dodo retries. Show a payment-failure banner without killing live incident monitoring mid-shift. |
+| **`subscription.on_hold`** | `on_hold` | unchanged | **`free`** | Unpaid after the grace period; Dodo doesn't move it on by itself. Show *Update payment method* (Customer Portal); paying makes it `active` again. |
 | **`subscription.expired`** | `expired` | `false` | **`free`** | Paid period or retry grace period has ended; workspace reverts to `free` limits. |
 | **`subscription.failed`** | `failed` | `false` | **Unchanged** | Initial mandate/payment failed before activation; workspace remains on `free`. |
 
@@ -174,6 +175,8 @@ Matches the billing terms already published in `apps/web/lib/pricing.ts`:
      - `subscription.renewed`
      - `subscription.plan_changed`
      - `subscription.cancelled`
+     - `subscription.past_due`
+     - `subscription.updated`
      - `subscription.on_hold`
      - `subscription.expired`
      - `subscription.failed`
@@ -268,12 +271,12 @@ Create four focused files inside `packages/core/src/billing/`:
 3. **Mount Admin Billing Routes (`apps/api/src/routes/billing.ts`)**
    - Protect every route with `router.use(requireAuth, requireRole("admin"))` and mount at `apiRouter.use("/billing", billingRouter)` in `apps/api/src/routes/index.ts`:
      - **`POST /api/billing/checkout`** (`body: { plan: "pro" | "team" }`):
-       - Reject with `409` if `workspace_subscriptions.status` is already `"active"` or `"on_hold"` (tell caller to use `/api/billing/change-plan`).
+       - Reject with `400` unless `orgs.plan` is `free`. Create the workspace's Dodo customer on its first checkout (`customers.create`, saved by `saveDodoCustomer`) and reuse it after. Then reject with `400` if `subscriptions.list({ customer_id, statuses: ["active", "past_due", "on_hold", "paused"] })` finds one, because the plan stays `free` until the webhook lands, so the plan alone can't prevent paying twice.
        - Create checkout session with `product_cart: [{ product_id: dodoProductIdForPlan(plan), quantity: 1 }]`, `customer: existing?.dodoCustomerId ? { customer_id: existing.dodoCustomerId } : { email: req.auth.email, name: req.auth.orgName }`, `metadata: { orgId: req.auth.orgId, targetPlan: plan }`, and `return_url: "${webOrigin}/dashboard?view=settings&billing=returning"`.
-       - Return `{ url: session.payment_link }`.
+       - Return `{ url: session.checkout_url }`.
      - **`POST /api/billing/change-plan`** (`body: { plan: "pro" | "team" }`):
        - Require an active `dodoSubscriptionId` on `workspace_subscriptions`.
-       - Call `dodo.subscriptions.changePlan(dodoSubscriptionId, { product_id: dodoProductIdForPlan(plan), quantity: 1, proration_billing_mode: "prorated_immediately" })`.
+       - Call `dodo.subscriptions.changePlan(dodoSubscriptionId, { product_id: dodoProductIdForPlan(plan), quantity: 1, effective_at: "next_billing_date", proration_billing_mode: "full_immediately", on_payment_failure: "prevent_change" })`. Nothing is charged now: the new plan's payment replaces the next renewal (`apps/web/lib/pricing.ts`: "Changes take effect at the next billing date").
        - Return `200 { ok: true }` (webhook `subscription.plan_changed` updates `orgs.plan`).
      - **`POST /api/billing/portal`**:
        - Require `dodoCustomerId` on `workspace_subscriptions`.
@@ -290,7 +293,8 @@ Create four focused files inside `packages/core/src/billing/`:
 
 2. **`apps/web/components/PlanUsagePanel.tsx` & `SettingsView.tsx`**
    - Pass `role={user.role}` from `SettingsView` into `PlanUsagePanel`.
-   - **If `subscription?.status === "on_hold"`:** Render a warning `Notice` (*"Your last renewal payment failed. Update your payment method to keep your paid plan active."*) with an **Update payment method** button opening the Customer Portal.
+   - **If `subscription?.status === "past_due"`:** Render a warning `Notice` (*"Your last renewal payment failed. Dodo is retrying it, and the plan stays active meanwhile."*).
+   - **If `subscription?.status === "on_hold"`:** Render a warning `Notice` (*"Your renewal payment failed, so this workspace is back on the Free plan."*) with an **Update payment method** button opening the Customer Portal, in place of the Upgrade buttons.
    - **If `subscription?.cancelAtPeriodEnd`:** Show a subtle badge next to the plan name (*"Cancels on \<date\>"*).
    - **For `role === "admin"`:**
      - On `free`: Show **Upgrade to Pro ($29/mo)** and **Upgrade to Team ($99/mo)** buttons → redirect `window.location.href = url` from `POST /api/billing/checkout`.

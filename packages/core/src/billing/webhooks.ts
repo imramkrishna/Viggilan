@@ -21,8 +21,11 @@ export function verifyDodoWebhook(
  */
 export function planAfter(status: string, productId: string, currentPlan: PlanName): PlanName {
   if (status === "active") return planForProductId(productId);
-  if (status === "cancelled" || status === "expired" || status === "paused") return "free";
-  // on_hold / past_due: a renewal failed and Dodo is retrying it, so the paid plan stays for now.
+  // on_hold: a renewal went unpaid past the grace period. expired / paused: nothing is being paid.
+  if (status === "on_hold" || status === "expired" || status === "paused") return "free";
+  // past_due: a renewal failed but the grace period is open, so the plan stays while Dodo retries.
+  // cancelled: the plan stays for the time already paid for; readOrgPlan (usage/counts.ts)
+  //   moves the workspace to Free once `currentPeriodEnd` has passed.
   // pending / failed: the first payment never went through, so nothing changes.
   return currentPlan;
 }
@@ -67,7 +70,15 @@ export async function applyDodoWebhook(webhookId: string, event: UnwrapWebhookEv
       .where(eq(workspaceSubscriptions.orgId, orgId));
     if (existing?.lastWebhookAt && eventAt < existing.lastWebhookAt) return "stale";
 
-    // 4. Save the subscription as Dodo sent it.
+    // 4. A workspace has one subscription at a time. While the saved one is live, an event about
+    //    a different (older) subscription must not overwrite it or change the plan.
+    const savedIsLive =
+      existing?.status === "active" || existing?.status === "past_due" || existing?.status === "on_hold";
+    if (savedIsLive && existing?.dodoSubscriptionId !== subscription.subscription_id) {
+      return "ignored: not the workspace's current subscription";
+    }
+
+    // 5. Save the subscription as Dodo sent it.
     const row = {
       orgId,
       dodoCustomerId: subscription.customer.customer_id,
@@ -87,11 +98,10 @@ export async function applyDodoWebhook(webhookId: string, event: UnwrapWebhookEv
       .values(row)
       .onConflictDoUpdate({ target: workspaceSubscriptions.orgId, set: row });
 
-    // 5. Give the workspace the plan its subscription now allows.
+    // 6. Save the plan the subscription now gives the workspace. Written every time, even when unchanged,
+    //    so `orgs.plan` catches up with a cancelled subscription whose paid time has run out.
     const newPlan = planAfter(subscription.status, subscription.product_id, currentPlan);
-    if (newPlan !== currentPlan) {
-      await tx.update(orgs).set({ plan: newPlan }).where(eq(orgs.id, orgId));
-    }
+    await tx.update(orgs).set({ plan: newPlan }).where(eq(orgs.id, orgId));
     return "applied";
   });
 }

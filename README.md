@@ -213,10 +213,12 @@ apps/web/
 1. **Database & Forced RLS (`packages/core`)** — Generate migration `0014` from `packages/core/src/db/schema/billing.ts`, append `ENABLE` + `FORCE ROW LEVEL SECURITY` (`org_isolation`) on `workspace_subscriptions` (keeping `billing_webhook_events` non-RLS for pre-context `webhook_id` deduplication), and run `pnpm --filter @viggilan/core db:migrate`.
 2. **Dodo Dashboard & `.env`** — Configure `Pro` ($29/mo) and `Team` ($99/mo) recurring products, API key, and `/api/webhooks/dodo` endpoint in Dodo (`test_mode` first), then populate `DODO_PAYMENTS_*` and `DODO_*_PRODUCT_ID` in `.env`.
 3. **Core State Machine (`packages/core/src/billing/`)** — Implement product-to-plan mapping and `applyDodoWebhookEvent()`, locking `orgs` (`FOR NO KEY UPDATE`), guarding against out-of-order deliveries via `last_webhook_at`, upserting `workspace_subscriptions`, and transitioning `orgs.plan`:
-   - `subscription.active` / `renewed` / `plan_changed` → set `orgs.plan` to `pro` or `team` (`cancel_at_period_end = false`).
-   - `subscription.cancelled` → keep `orgs.plan` active until period end (`cancel_at_period_end = true`).
-   - `subscription.on_hold` → keep `orgs.plan` active during Dodo's retry grace window and surface a payment warning in UI.
-   - `subscription.expired` → downgrade `orgs.plan` to `free`.
+   - The plan follows the subscription's `status` (`planAfter` in `billing/webhooks.ts`), whichever event carries it:
+   - `active` → `orgs.plan` = `pro` or `team`, from `product_id`.
+   - `past_due` → keep the paid plan: a renewal failed, but the grace period (Dodo → Settings → Subscriptions → Subscription Grace Period) is open while Dodo retries.
+   - `cancelled` → keep the paid plan until `current_period_end`; `readOrgPlan` (`usage/counts.ts`) treats the workspace as `free` after that.
+   - `on_hold` (unpaid after the grace period), `expired`, `paused` → `free`. Paying an `on_hold` subscription makes it `active` again.
+   - Pro ↔ Team switches are scheduled for the next billing date (`effective_at: "next_billing_date"`), as `apps/web/lib/pricing.ts` promises.
 4. **Express Webhook & Admin Endpoints (`apps/api`)** — Install `dodopayments`, mount `POST /api/webhooks/dodo` with `express.raw({ type: "application/json" })` **above** `express.json()` in `apps/api/src/index.ts`, and add `requireAuth` + `requireRole("admin")` endpoints (`POST /api/billing/checkout`, `POST /api/billing/change-plan`, `POST /api/billing/portal`).
 5. **Frontend Upgrade & Portal Controls (`apps/web`)** — Add admin-gated Upgrade / Switch Plan / Manage Billing buttons and `?billing=returning` usage polling in `PlanUsagePanel.tsx`, and wire `?plan=pro|team` intent on `PricingCards.tsx`.
 6. **End-to-End Verification** — Tunnel `localhost:4000` to Dodo Test Mode, verify checkout activation, replay idempotency (`duplicate: true`), plan change (`pro` ↔ `team`), portal cancellation (`cancel_at_period_end`), and `403` enforcement for non-admin roles.

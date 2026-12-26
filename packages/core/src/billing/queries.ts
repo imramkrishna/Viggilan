@@ -13,3 +13,16 @@ export async function getWorkspaceBilling(orgId: string) {
     return { plan, subscription: subscription ?? null };
   });
 }
+
+/** Saves the workspace's Dodo customer, so every checkout and the billing portal use the same one. */
+export async function saveDodoCustomer(orgId: string, dodoCustomerId: string) {
+  return withOrgContext(orgId, async (tx) => {
+    await tx
+      .insert(workspaceSubscriptions)
+      .values({ orgId, dodoCustomerId })
+      .onConflictDoUpdate({
+        target: workspaceSubscriptions.orgId,
+        set: { dodoCustomerId, updatedAt: new Date() },
+      });
+  });
+}

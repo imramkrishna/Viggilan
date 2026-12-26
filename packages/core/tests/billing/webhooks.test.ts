@@ -42,15 +42,18 @@ describe("planAfter", () => {
     expect(planAfter("active", "pdt_team", "pro")).toBe("team");
   });
 
-  it("returns the workspace to Free once the subscription has ended", () => {
-    expect(planAfter("cancelled", "pdt_pro", "pro")).toBe("free");
+  it("returns the workspace to Free when nothing is being paid", () => {
+    expect(planAfter("on_hold", "pdt_pro", "pro")).toBe("free");
     expect(planAfter("expired", "pdt_pro", "pro")).toBe("free");
     expect(planAfter("paused", "pdt_pro", "pro")).toBe("free");
   });
 
-  it("keeps the paid plan while Dodo retries a failed renewal", () => {
-    expect(planAfter("on_hold", "pdt_team", "team")).toBe("team");
+  it("keeps the paid plan during the grace period, while Dodo retries a failed renewal", () => {
     expect(planAfter("past_due", "pdt_team", "team")).toBe("team");
+  });
+
+  it("keeps a cancelled plan for the time already paid for (readOrgPlan ends it at period end)", () => {
+    expect(planAfter("cancelled", "pdt_pro", "pro")).toBe("pro");
   });
 
   it("leaves a workspace whose first payment never went through on Free", () => {

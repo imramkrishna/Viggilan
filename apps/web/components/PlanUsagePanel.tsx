@@ -17,15 +17,15 @@ import {
 import { formatResetDate, isUsedUp, PLAN_LABEL } from "@/lib/usage";
 
 /**
- * Dodo's webhook changes the plan a few seconds after a checkout or a switch. This reloads usage
- * every 2 seconds, 8 times (about 16 seconds), until the plan is no longer `oldPlan`.
+ * Dodo's webhook moves the workspace to its paid plan a few seconds after checkout. This reloads
+ * usage every 2 seconds, 8 times (about 16 seconds), until the plan is no longer Free.
  * Returns the new usage, or null if the plan never changed.
  */
-async function waitForPlanChange(oldPlan: string) {
+async function waitForPaidPlan() {
   for (let attempt = 0; attempt < 8; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     const usage = await getUsage().catch(() => null);
-    if (usage && usage.plan !== oldPlan) return usage;
+    if (usage && usage.plan !== "free") return usage;
   }
   return null;
 }
@@ -94,6 +94,7 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
   const [usage, setUsage] = useState<PlanUsage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [billingError, setBillingError] = useState<string | null>(null);
+  const [switchScheduled, setSwitchScheduled] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(returningFromCheckout);
 
@@ -107,7 +108,7 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
   // changes the plan, and it can arrive a few seconds after the redirect. So wait for it.
   useEffect(() => {
     if (!returningFromCheckout) return;
-    waitForPlanChange("free").then((updated) => {
+    waitForPaidPlan().then((updated) => {
       if (updated) setUsage(updated);
       else setBillingError("Dodo hasn't confirmed your payment yet. Refresh this page in a minute.");
       setConfirming(false);
@@ -125,11 +126,14 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
     }
   }
 
+  // A switch applies from the next billing date (as the pricing page promises), so there's nothing to wait for.
   async function switchPlan() {
     if (!usage) return;
     const newPlan = usage.plan === "pro" ? "team" : "pro";
+    const periodEnd = usage.subscription?.currentPeriodEnd;
+    const when = periodEnd ? `on ${formatResetDate(periodEnd)}` : "at your next billing date";
     const ok = window.confirm(
-      `Switch to ${PLAN_LABEL[newPlan]}? Dodo charges or credits the prorated difference right away.`
+      `Switch to ${PLAN_LABEL[newPlan]} ${when}? You keep ${PLAN_LABEL[usage.plan]}'s limits until then.`
     );
     if (!ok) return;
 
@@ -137,14 +141,10 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
     setBillingError(null);
     try {
       await changePlan(newPlan);
-      setConfirming(true);
-      const updated = await waitForPlanChange(usage.plan);
-      if (updated) setUsage(updated);
-      else setBillingError("Dodo hasn't confirmed the switch yet. Refresh this page in a minute.");
+      setSwitchScheduled(`Done: this workspace moves to ${PLAN_LABEL[newPlan]} ${when}.`);
     } catch (err) {
       setBillingError(err instanceof Error ? err.message : "Couldn't switch plans.");
     }
-    setConfirming(false);
     setBusy(false);
   }
 
@@ -160,6 +160,9 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
   }
 
   const subscription = usage?.subscription;
+  // Cancelled at period end, or cancelled outright: either way the paid plan lasts until the period ends.
+  const endsOn =
+    (subscription?.cancelAtPeriodEnd || subscription?.status === "cancelled") && subscription.currentPeriodEnd;
 
   return (
     <Card
@@ -169,8 +172,8 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
       actions={
         usage && (
           <div className="flex flex-wrap items-center justify-end gap-2">
-            {subscription?.cancelAtPeriodEnd && subscription.currentPeriodEnd && (
-              <Badge tone="warning">Cancels on {formatResetDate(subscription.currentPeriodEnd)}</Badge>
+            {endsOn && usage.plan !== "free" && (
+              <Badge tone="warning">Ends on {formatResetDate(endsOn)}</Badge>
             )}
             <Badge tone="accent">{PLAN_LABEL[usage.plan]} plan</Badge>
           </div>
@@ -186,10 +189,21 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
           {confirming && (
             <Notice tone="info">Waiting for Dodo to confirm… This usually takes a few seconds.</Notice>
           )}
-          {(subscription?.status === "on_hold" || subscription?.status === "past_due") && (
+          {subscription?.status === "past_due" && (
             <Notice tone="warning">
-              Your last renewal payment failed, and Dodo is retrying it. An admin can update the payment
-              method under Manage billing to keep the paid plan.
+              Your last renewal payment failed. Dodo is retrying it, and the plan stays active meanwhile. An admin
+              can update the payment method under Manage billing to keep it.
+            </Notice>
+          )}
+          {subscription?.status === "on_hold" && (
+            <Notice tone="warning">
+              Your renewal payment failed, so this workspace is back on the Free plan. An admin can update the
+              payment method to restore the paid plan.
+            </Notice>
+          )}
+          {switchScheduled && (
+            <Notice tone="success" onDismiss={() => setSwitchScheduled(null)}>
+              {switchScheduled}
             </Notice>
           )}
           <UsageBar
@@ -224,6 +238,13 @@ export function PlanUsagePanel({ isAdmin, returningFromCheckout }: PlanUsagePane
                 <p className="text-[12.5px] leading-relaxed text-subtle">
                   Only workspace admins can change the plan or manage billing.
                 </p>
+              ) : subscription?.status === "on_hold" ? (
+                // The subscription still exists, so the fix is paying it, not starting a second one.
+                <div className="flex flex-wrap gap-2">
+                  <button type="button" className="btn btn-primary" disabled={busy} onClick={manageBilling}>
+                    Update payment method
+                  </button>
+                </div>
               ) : usage.plan === "free" ? (
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="btn btn-primary" disabled={busy} onClick={() => upgrade("pro")}>

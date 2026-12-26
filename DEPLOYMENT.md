@@ -37,7 +37,8 @@ After your first `git push origin main` creates `viggilan-api` and `viggilan-web
    - `AUTH_COOKIE_DOMAIN` = `.viggilan.com`
    - `DB_POOL_MAX` = `5`
    - `GITHUB_CLIENT_ID`, `S3_BUCKET_NAME`, `S3_API`, `S3_PUBLIC_DEPLOYMENT_URL`
-   - **Secrets** (recommended via Secret Manager, or as env vars): `DATABASE_URL`, `REDIS_CONNECTION_URL`, `BETTER_AUTH_SECRET`, `OPENROUTER_API_KEY`, `CREDENTIALS_ENCRYPTION_KEY`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `GITHUB_CLIENT_SECRET`
+   - `DODO_PAYMENTS_ENVIRONMENT` = `live_mode` (anything else stays in test mode), `DODO_PRO_PRODUCT_ID`, `DODO_TEAM_PRODUCT_ID` (the live `pdt_...` IDs)
+   - **Secrets** (recommended via Secret Manager, or as env vars): `DATABASE_URL`, `REDIS_CONNECTION_URL`, `BETTER_AUTH_SECRET`, `OPENROUTER_API_KEY`, `CREDENTIALS_ENCRYPTION_KEY`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `GITHUB_CLIENT_SECRET`, `DODO_PAYMENTS_API_KEY`, `DODO_PAYMENTS_WEBHOOK_KEY` (without these the API still starts, but checkout fails and every Dodo webhook gets a 500)
 2. **Map domains in Cloud Run → Manage Custom Domains**:
    - `viggilan.com` and `www.viggilan.com` → `viggilan-web`
    - `api.viggilan.com` → `viggilan-api`

@@ -1,6 +1,6 @@
 import { InvalidInputError } from "../errors";
 import { dodo, productIdForPlan, type PaidPlan } from "./dodo";
-import { getWorkspaceBilling } from "./queries";
+import { getWorkspaceBilling, saveDodoCustomer } from "./queries";
 
 /**
  * Starts a Dodo checkout for a free workspace and returns the checkout page's URL.
@@ -20,13 +20,35 @@ export async function createCheckout(params: {
     throw new InvalidInputError(`This workspace is already on the ${plan} plan.`);
   }
 
-  const customerId = subscription?.dodoCustomerId;
+  // One Dodo customer per workspace: created on its first checkout, then reused. (Left to itself,
+  // Dodo matches customers by email, and one admin's two workspaces would share a customer.)
+  let customerId = subscription?.dodoCustomerId;
+  if (!customerId) {
+    const customer = await dodo.customers.create({
+      email: params.email,
+      name: params.name,
+      metadata: { orgId: params.orgId },
+    });
+    customerId = customer.customer_id;
+    await saveDodoCustomer(params.orgId, customerId);
+  }
+
+  // The plan stays "free" until Dodo's webhook arrives, so that alone doesn't prove nobody has paid.
+  // Ask Dodo directly, so a delayed webhook or a second admin can't lead to paying twice.
+  const live = await dodo.subscriptions.list({
+    customer_id: customerId,
+    statuses: ["active", "past_due", "on_hold", "paused"],
+  });
+  if (live.items.length > 0) {
+    throw new InvalidInputError(
+      "This workspace already has a subscription. If you just paid, it can take a minute to show up. " +
+        "If a payment failed, update the payment method under Manage billing."
+    );
+  }
+
   const session = await dodo.checkoutSessions.create({
     product_cart: [{ product_id: productIdForPlan(params.plan), quantity: 1 }],
-    // Reuse the workspace's Dodo customer if it has one. If not, ask Dodo for a new one: otherwise Dodo
-    // matches customers by email, and one admin's two workspaces would end up sharing a customer.
-    customer: customerId ? { customer_id: customerId } : { email: params.email, name: params.name },
-    feature_flags: { always_create_new_customer: !customerId },
+    customer: { customer_id: customerId },
     // Dodo copies this onto the subscription, so its webhooks tell us which workspace paid.
     metadata: { orgId: params.orgId },
     // Must be a full URL: Dodo redirects the browser here from its own site.
@@ -38,8 +60,9 @@ export async function createCheckout(params: {
 }
 
 /**
- * Moves a paid workspace between Pro and Team on its current subscription. Dodo charges or
- * credits the difference now, then its `subscription.plan_changed` webhook updates the plan.
+ * Moves a paid workspace between Pro and Team on its current subscription, from the next billing
+ * date, as pricing.ts promises ("you keep your plan's limits until then"). Nothing is charged now:
+ * the new plan's payment replaces the next renewal, and that webhook then updates the plan.
  */
 export async function changeWorkspacePlan(orgId: string, newPlan: PaidPlan) {
   const { plan, subscription } = await getWorkspaceBilling(orgId);
@@ -54,8 +77,10 @@ export async function changeWorkspacePlan(orgId: string, newPlan: PaidPlan) {
   await dodo.subscriptions.changePlan(subscription.dodoSubscriptionId, {
     product_id: productIdForPlan(newPlan),
     quantity: 1,
-    proration_billing_mode: "prorated_immediately",
-    // If the charge fails, stay on the current plan.
+    effective_at: "next_billing_date",
+    // The new plan's full price, charged at the next billing date in place of the renewal.
+    proration_billing_mode: "full_immediately",
+    // If that charge fails, stay on the current plan.
     on_payment_failure: "prevent_change",
   });
 }

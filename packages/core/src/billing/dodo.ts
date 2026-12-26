@@ -1,7 +1,9 @@
 import DodoPayments from "dodopayments";
 
 export const dodo = new DodoPayments({
-  bearerToken: process.env.DODO_PAYMENTS_API_KEY,
+  // `?? ""` matters: given no key at all, the SDK throws as soon as this file loads, which would stop
+  // the whole API from starting. Given "", only billing calls fail (Dodo answers 401); the rest keeps working.
+  bearerToken: process.env.DODO_PAYMENTS_API_KEY ?? "",
   webhookKey: process.env.DODO_PAYMENTS_WEBHOOK_KEY,
   // Anything but "live_mode" stays in test mode, so a typo never charges real cards.
   environment: process.env.DODO_PAYMENTS_ENVIRONMENT === "live_mode" ? "live_mode" : "test_mode",

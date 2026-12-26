@@ -64,6 +64,14 @@ export async function createPortalController(req: Request, res: Response) {
 export async function dodoWebhookController(req: Request, res: Response) {
   const webhookId = req.header("webhook-id") ?? "";
 
+  // Without the key no signature can be checked. Answer 500, not 400: it's our setup that's wrong,
+  // and Dodo keeps retrying until the key is set.
+  if (!process.env.DODO_PAYMENTS_WEBHOOK_KEY) {
+    console.error(`Can't verify Dodo webhook ${webhookId}: DODO_PAYMENTS_WEBHOOK_KEY is not set`);
+    res.status(500).json({ error: "Webhooks are not configured" });
+    return;
+  }
+
   let event;
   try {
     // req.body is the raw Buffer from express.raw(): the signature covers the exact bytes Dodo sent.
