@@ -125,6 +125,18 @@ export interface PlanUsage {
   monitoredServices: UsageCount;
   services?: UsageCount;
   documents?: UsageCount;
+  /** The workspace's Dodo subscription; null until its first checkout is confirmed. */
+  subscription?: BillingSubscription | null;
+}
+
+export type PaidPlan = "pro" | "team";
+
+export interface BillingSubscription {
+  /** Dodo's status, e.g. "active", or "on_hold" while a failed renewal is retried. */
+  status: string;
+  /** Cancelled in the billing portal: paid limits last until `currentPeriodEnd`, then the plan goes back to Free. */
+  cancelAtPeriodEnd: boolean;
+  currentPeriodEnd: string | null;
 }
 
 /** The result shown next to a "Test connection" button. */
@@ -248,6 +260,26 @@ export async function signOut() {
 /** The workspace's plan and usage. The API enforces the limits; this only shows them. */
 export function getUsage() {
   return apiFetch<PlanUsage>("/api/usage");
+}
+
+// ─── Billing (admins only) ───────────────────────────────────────────
+// None of these change the plan themselves: Dodo's webhook does, a few seconds later.
+
+/** A Dodo checkout page for moving a free workspace to a paid plan. */
+export async function startCheckout(plan: PaidPlan) {
+  const { url } = await post<{ url: string }>("/api/billing/checkout", { plan });
+  return url;
+}
+
+/** Moves a paid workspace between Pro and Team. Dodo charges or credits the prorated difference. */
+export function changePlan(plan: PaidPlan) {
+  return post<{ ok: true }>("/api/billing/change-plan", { plan });
+}
+
+/** A Dodo customer portal link: update the card, download invoices, cancel. */
+export async function openBillingPortal() {
+  const { url } = await post<{ url: string }>("/api/billing/portal");
+  return url;
 }
 
 // ─── Runbooks ────────────────────────────────────────────────────────

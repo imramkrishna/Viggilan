@@ -4,6 +4,7 @@ import { toNodeHandler } from "better-auth/node";
 import cors from "cors";
 import express from "express";
 import { auth, webOrigins } from "./auth";
+import { dodoWebhookController } from "./controllers/billing.controller";
 import { sendError } from "./controllers/sendError";
 import { apiRouter } from "./routes";
 
@@ -43,6 +44,9 @@ app.use((req, res, next) => {
 
 // Mount Better Auth handler BEFORE express.json() so raw request bodies stream cleanly
 app.all("/api/auth/*splat", toNodeHandler(auth));
+
+// Dodo signs the exact bytes it sends, so its webhook needs the raw body: express.json() must not parse it first
+app.post("/api/webhooks/dodo", express.raw({ type: "application/json" }), dodoWebhookController);
 
 app.use(express.json({ limit: "2mb" }));
 

@@ -1,4 +1,5 @@
-import { withOrgContext } from "../db";
+import { eq } from "drizzle-orm";
+import { withOrgContext, workspaceSubscriptions } from "../db";
 import {
   countInvestigations,
   countMonitoredServices,
@@ -14,6 +15,15 @@ export async function getPlanUsage(orgId: string) {
   return withOrgContext(orgId, async (tx) => {
     const plan = await readOrgPlan(tx, orgId);
     const period = currentPeriod();
+    // What the dashboard shows about the Dodo subscription (no IDs). None before the first payment.
+    const [subscription] = await tx
+      .select({
+        status: workspaceSubscriptions.status,
+        cancelAtPeriodEnd: workspaceSubscriptions.cancelAtPeriodEnd,
+        currentPeriodEnd: workspaceSubscriptions.currentPeriodEnd,
+      })
+      .from(workspaceSubscriptions)
+      .where(eq(workspaceSubscriptions.orgId, orgId));
     return {
       plan,
       resetsAt: period.end.toISOString(),
@@ -33,6 +43,7 @@ export async function getPlanUsage(orgId: string) {
         used: await countUploadedDocuments(tx, orgId),
         limit: PLANS[plan].maxDocuments,
       },
+      subscription: subscription ?? null,
     };
   });
 }

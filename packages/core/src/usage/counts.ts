@@ -1,6 +1,14 @@
 /** Queries the usage module shares. Each runs inside the caller's `withOrgContext` transaction. */
 import { and, count, eq, gte, isNull, lt } from "drizzle-orm";
-import { documents, investigationRuns, opsServices, orgs, type DbTransaction, type PlanName } from "../db";
+import {
+  documents,
+  investigationRuns,
+  opsServices,
+  orgs,
+  workspaceSubscriptions,
+  type DbTransaction,
+  type PlanName,
+} from "../db";
 import type { Period } from "./period";
 
 function planQuery(tx: DbTransaction, orgId: string) {
@@ -12,9 +20,33 @@ function planOf(rows: { plan: PlanName }[], orgId: string): PlanName {
   return rows[0].plan;
 }
 
-/** The workspace's plan. `orgs` has no row-level security, so any org context can read it. */
+/**
+ * A cancelled subscription keeps its paid plan until the end of the period already paid for
+ * (pricing.ts: "you keep your plan's limits until then"), so the Dodo webhook leaves `orgs.plan`
+ * as it is on cancel. Once that period has ended, the workspace is on Free.
+ */
+async function applyCancellation(tx: DbTransaction, orgId: string, plan: PlanName): Promise<PlanName> {
+  if (plan === "free") return plan;
+  const [subscription] = await tx
+    .select({
+      status: workspaceSubscriptions.status,
+      currentPeriodEnd: workspaceSubscriptions.currentPeriodEnd,
+    })
+    .from(workspaceSubscriptions)
+    .where(eq(workspaceSubscriptions.orgId, orgId));
+  const paidTimeOver =
+    subscription?.status === "cancelled" &&
+    subscription.currentPeriodEnd !== null &&
+    subscription.currentPeriodEnd <= new Date();
+  return paidTimeOver ? "free" : plan;
+}
+
+/**
+ * The workspace's plan. `orgs` has no row-level security, but the cancellation check reads
+ * `workspace_subscriptions`, which does: call this inside the workspace's own `withOrgContext`.
+ */
 export async function readOrgPlan(tx: DbTransaction, orgId: string): Promise<PlanName> {
-  return planOf(await planQuery(tx, orgId), orgId);
+  return applyCancellation(tx, orgId, planOf(await planQuery(tx, orgId), orgId));
 }
 
 /**
@@ -22,7 +54,7 @@ export async function readOrgPlan(tx: DbTransaction, orgId: string): Promise<Pla
  * one workspace take turns. Unlike FOR UPDATE, this lock doesn't block inserts that reference the org.
  */
 export async function lockOrgPlan(tx: DbTransaction, orgId: string): Promise<PlanName> {
-  return planOf(await planQuery(tx, orgId).for("no key update"), orgId);
+  return applyCancellation(tx, orgId, planOf(await planQuery(tx, orgId).for("no key update"), orgId));
 }
 
 /** How many investigations the workspace used in the period: its counted runs that started in it. */
